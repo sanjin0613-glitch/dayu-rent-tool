@@ -65,8 +65,10 @@ li.done .step-label{color:var(--ok)}
 #previewBar .pv-actions{display:flex;flex-wrap:wrap;gap:8px}
 #previewBar .pv-actions .btn{flex:1 1 150px}
 /* Excel 下載前預覽 */
-#excelOverlay{display:none;position:fixed;inset:0;z-index:70;background:rgba(10,25,35,.55);overflow:auto;padding:18px 12px}
-#excelOverlay.on{display:block}
+#excelOverlay,#lastOverlay{display:none;position:fixed;inset:0;z-index:70;background:rgba(10,25,35,.55);overflow:auto;padding:18px 12px}
+#excelOverlay.on,#lastOverlay.on{display:block}
+#lastSheet .stats{margin:10px 0 4px}
+#lastSheet .stat b{font-size:17px;word-break:break-all}
 .xl-sheet{max-width:980px;margin:0 auto;background:var(--panel);color:var(--ink);border-radius:12px;padding:16px 18px 18px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
 .xl-sheet h2{margin:0 0 2px;font-size:17px;color:var(--brand2);word-break:break-all}
 .xl-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
@@ -113,8 +115,6 @@ td select,td input{min-height:32px;border:1px solid var(--line);border-radius:6p
 .searchrow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .searchrow input,.searchrow select{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--input);color:var(--ink)}
 .searchrow input[type=search]{flex:1 1 200px}
-.banner{display:none;border:2px solid var(--accent);background:var(--soft2);border-radius:10px;padding:9px 14px;margin-bottom:12px;font-weight:800;color:var(--warn)}
-.banner.on{display:block}
 h3.sub{margin:20px 0 4px;font-size:16px;color:var(--brand2)}
 .note{font-size:12.5px;color:var(--muted)}
 .kbd{font-variant-numeric:tabular-nums}
@@ -217,10 +217,9 @@ ol.progress li.err small{color:inherit}
       <div class="tblwrap" id="sbHistory"></div>
     </div>
   </div>
-  <div class="banner" id="sampleBanner">⚠️ 範例資料，不是正式帳。</div>
   <div class="stats" id="stats"></div>
   <div class="toolbar">
-    <button class="btn amber" id="btnSample">載入範例試算（範例）</button>
+    <button class="btn amber" id="btnLastPreview">👀 預覽最後一次紀錄</button>
     <button class="btn ghost" id="btnBackupOut">匯出 JSON 備份</button>
     <label class="btn ghost" style="display:inline-flex;align-items:center">匯入 JSON 備份<input type="file" id="fBackup" accept=".json,application/json" style="display:none"></label>
     <button class="btn danger" id="btnClear">清除全部資料</button>
@@ -448,6 +447,9 @@ ol.progress li.err small{color:inherit}
 <div id="excelOverlay" role="dialog" aria-label="Excel 下載前預覽">
   <div class="xl-sheet" id="excelSheet"></div>
 </div>
+<div id="lastOverlay" role="dialog" aria-label="預覽最後一次紀錄">
+  <div class="xl-sheet" id="lastSheet"></div>
+</div>
 <div id="reportOverlay" role="dialog" aria-label="報告 PDF 預覽">
   <div class="report-actions">
     <button class="btn amber" id="btnReportPrint">⬇ 下載報告 PDF</button>
@@ -507,12 +509,17 @@ function nearCandidates(name,batch,pool){
 }
 /* ============ 狀態與儲存 ============ */
 var LS_KEY="zujin_chengben_v1";
-function defaultState(){return{version:1,sample:false,weights:{},periods:{},settlements:{},ledger:[],processing:[],profitRuns:{},profitPreview:null,settings:{rate:0.8,handling:1}}}
+function defaultState(){return{version:1,weights:{},periods:{},settlements:{},ledger:[],processing:[],profitRuns:{},profitPreview:null,settings:{rate:0.8,handling:1}}}
 var S=defaultState();
 /* 試算預覽交易：算完先預覽，確認才寫入本機／扣台帳／存雲端；取消還原快照 */
 var previewTxn=null;
 function loadState(){
-  try{var raw=localStorage.getItem(LS_KEY);if(raw){var p=JSON.parse(raw);if(p&&p.version===1)S=Object.assign(defaultState(),p)}}catch(e){}
+  try{var raw=localStorage.getItem(LS_KEY);if(raw){var p=JSON.parse(raw);
+    if(p&&p.version===1){
+      /* 舊版範例資料已刪除功能：曾載入範例的本機狀態直接捨棄，避免被當正式帳 */
+      if(p.sample){S=defaultState();try{localStorage.removeItem(LS_KEY)}catch(e2){}}
+      else{delete p.sample;S=Object.assign(defaultState(),p)}
+    }}}catch(e){}
 }
 function saveState(){
   if(previewTxn){var sn=$("saveNote");if(sn)sn.textContent="👀 預覽中，尚未寫入（確認後才存）";return}
@@ -522,7 +529,7 @@ function saveState(){
 /* ============ 本機上一版備份（重作檔案時可退回） ============
    saveState 在計算過程中會被呼叫很多次，若每次存檔前都備份，
    備份到的會是算到一半的中間狀態；因此改在「覆蓋前」的檢查點備份：
-   一鍵重作、確認核銷、手動重算、匯入、清除、載入範例、雲端恢復前。
+   一鍵重作、確認核銷、手動重算、匯入、清除、雲端恢復前。
    備份存在另一個 localStorage key，與正式狀態分開。 */
 var LS_BACKUP_KEY="zujin_chengben_backup_v1";
 function fmtDateTime(v){
@@ -562,7 +569,6 @@ function renderLocalBackup(){
 }
 function backupLocalState(reason,month){
   if(previewTxn)return{ok:true,skipped:true}; /* 預覽確認時才以快照備份 */
-  if(S.sample)return{ok:false,skipped:true,error:"範例資料不備份，保留原備份"};
   if(!localStateHasData(S))return{ok:false,skipped:true,error:"本機尚無資料可備份"};
   var stateJson=JSON.stringify(S);
   var existing=readLocalBackup();
@@ -582,11 +588,12 @@ function backupLocalState(reason,month){
 function restoreLocalBackup(){
   var rec=readLocalBackup();
   if(!rec)throw new Error("尚無本機上一版備份可恢復");
-  var restored=JSON.parse(JSON.stringify(rec.state));
+  if(rec.state.sample)throw new Error("本機上一版是舊版範例資料，範例功能已刪除，不恢復；請刪除這份備份");
+  var restored=JSON.parse(JSON.stringify(rec.state));delete restored.sample;
   /* 恢復前先把目前狀態存成新的備份（rec 已讀進記憶體，不會被覆蓋掉），
      恢復錯了再按一次「恢復本機上一版」就能退回來 */
   var swap={ok:false,skipped:true};
-  if(!S.sample&&localStateHasData(S)&&JSON.stringify(S)!==JSON.stringify(restored)){
+  if(localStateHasData(S)&&JSON.stringify(S)!==JSON.stringify(restored)){
     var cur={savedAt:new Date().toISOString(),reason:"恢復本機上一版前自動備份",
       month:localCurrentMonth(),state:JSON.parse(JSON.stringify(S))};
     try{localStorage.setItem(LS_BACKUP_KEY,JSON.stringify(cur));swap={ok:true,record:cur}}
@@ -1515,49 +1522,6 @@ function applyProfitPreview(preview){
   S.profitRuns[preview.fingerprint]={month:preview.month,sheet:preview.sheet,appliedAt:new Date().toISOString(),
     rows:preview.results.length,totalCost:preview.results.reduce(function(s,r){return s+r.cost},0)};
 }
-/* ============ 範例資料（清楚標示） ============ */
-function loadSample(){
-  S=defaultState();S.sample=true;
-  var weights={};weights[normKey("範例劍旗25上")]=1;weights[normKey("範例石喬5上")]=1;weights[normKey("範例細油3/6")]=1;
-  S.weights=weights;
-  var month="2026-12";
-  var upperRental=[
-    {product:"範例劍旗25上",code:"1001",batch:"A001",warehouse:"-50度冷凍庫",dept:"外銷部",begin:1000,inQty:0,outQty:400,end:600,hasIn:true,hasOut:true},
-    {product:"範例石喬5上",code:"1002",batch:"B001",warehouse:"-35度冷凍庫",dept:"內銷部",begin:500,inQty:200,outQty:300,end:400,hasIn:true,hasOut:true},
-    {product:"範例細油3/6",code:"1003",batch:"C001",warehouse:"-35度冷凍庫",dept:"外銷部",begin:0,inQty:800,outQty:800,end:0,hasIn:true,hasOut:true}
-  ];
-  var upperIO=[
-    {dateRaw:"2026-12-03",date:parseDateVal("2026-12-03"),biz:"銷售出貨",product:"範例劍旗25上",code:"1001",batch:"A001",qty:400,warehouse:"-50度冷凍庫",partner:"範例客戶",note:"",dept:"外銷部",project:"26-9001 範例專案"},
-    {dateRaw:"2026-12-05",date:parseDateVal("2026-12-05"),biz:"採購收貨入庫",product:"範例石喬5上",code:"1002",batch:"B001",qty:200,warehouse:"-35度冷凍庫",partner:"範例供應商",note:"",dept:"內銷部",project:""},
-    {dateRaw:"2026-12-06",date:parseDateVal("2026-12-06"),biz:"調撥出庫",product:"範例石喬5上",code:"1002",batch:"B001",qty:300,warehouse:"-35度冷凍庫",partner:"範例加工廠",note:"轉加工",dept:"內銷部",project:""},
-    {dateRaw:"2026-12-10",date:parseDateVal("2026-12-10"),biz:"採購收貨入庫",product:"範例細油3/6",code:"1003",batch:"C001",qty:800,warehouse:"-35度冷凍庫",partner:"範例供應商",note:"",dept:"外銷部",project:""},
-    {dateRaw:"2026-12-12",date:parseDateVal("2026-12-12"),biz:"調撥出庫",product:"範例細油3/6",code:"1003",batch:"C001",qty:800,warehouse:"-35度冷凍庫",partner:"",note:"裝櫃出口",dept:"外銷部",project:"26-9002 範例裝櫃"}
-  ];
-  var lowerRental=[
-    {product:"範例劍旗25上",code:"1001",batch:"A001",warehouse:"-50度冷凍庫",dept:"外銷部",begin:600,inQty:0,outQty:0,end:600,hasIn:true,hasOut:true},
-    {product:"範例石喬5上",code:"1002",batch:"B001",warehouse:"-35度冷凍庫",dept:"內銷部",begin:400,inQty:0,outQty:0,end:400,hasIn:true,hasOut:true}
-  ];
-  var up=calcPeriod(upperRental,upperIO,weights,{month:month,period:"上期",start:"2026-12-01",end:"2026-12-15",rate:0.8,handling:1});
-  var low=calcPeriod(lowerRental,[],weights,{month:month,period:"下期",start:"2026-12-16",end:"2026-12-31",rate:0.8,handling:1});
-  S.periods[month+"|上期"]={month:month,period:"上期",start:"2026-12-01",end:"2026-12-15",rows:up.rows,outbound:up.outbound,warnings:up.warnings};
-  S.periods[month+"|下期"]={month:month,period:"下期",start:"2026-12-16",end:"2026-12-31",rows:low.rows,outbound:low.outbound,warnings:low.warnings};
-  var prior={};prior[key2("範例劍旗25上","A001")]=2000;
-  var st=calcSettlement(month,up.rows,low.rows,prior);
-  S.settlements[month]=st;backfillOutboundPrices(month,st);
-  sendOutboundToLedger("調撥-加工","加工原料");
-  sendOutboundToLedger("調撥-裝櫃","裝櫃調撥");
-  var lines=[{sheet:"範例",orderNo:"JG-SAMPLE-1",motherName:"範例石喬5上",motherBatch:"B001",motherQty:300,childName:"範例石喬切片",childBatch:"B001-P",childQty:240}];
-  S.processing=allocateProcessing(lines);
-  transferProcessingToLedger();
-  var parsed={sheet:"範例利潤表",headers:["專案名稱","產品名稱","批號","數量"],rows:[
-    {idx:0,raw:{"專案名稱":"26-9001 範例專案","產品名稱":"範例劍旗25上","批號":"A001","數量":400},project:"26-9001 範例專案",product:"範例劍旗25上",code:"",batch:"A001",smallBatch:"",qty:400},
-    {idx:1,raw:{"專案名稱":"26-9003 範例成品銷售","產品名稱":"範例石喬切片","批號":"B001-P","數量":240},project:"26-9003 範例成品銷售",product:"範例石喬切片",code:"",batch:"B001-P",smallBatch:"",qty:240},
-    {idx:2,raw:{"專案名稱":"26-9002 範例裝櫃","產品名稱":"範例細油3/6","批號":"C001","數量":800},project:"26-9002 範例裝櫃",product:"範例細油3/6",code:"",batch:"C001",smallBatch:"",qty:800}
-  ]};
-  S.profitPreview={fingerprint:"sample-"+hashStr(JSON.stringify(parsed.rows.map(function(r){return r.raw}))),
-    month:month,sheet:parsed.sheet,headers:parsed.headers,results:previewProfit(parsed,month),applied:false};
-  saveState();
-}
 /* ============ 一鍵自動化：檔案辨識 ============ */
 var AUTO_TYPES={
   rentalUpper:"上期租金表",rentalLower:"下期租金表",ioUpper:"上期出入庫",ioLower:"下期出入庫",
@@ -2194,7 +2158,6 @@ async function runAuto(){
     var profitCost=pr.reduce(function(s,r){return s+r.cost},0);
     setStep(7,"ok","利潤表「"+byType.profit.file.name+"」（工作表："+parsed.sheet+"）"+pr.length+" 筆：已比對 "+matched+"、部分 "+partial+"、未比對 "+unmatched+"；應扣租金 "+fmtMoney(profitCost)+
       (S.profitRuns[fp]?"（這份先前已確認核銷，不重複扣）":"（預覽，尚未扣台帳）"));
-    S.sample=false;
     autoRun.done=true;
     autoRun.summary=[
       ["月份",month],
@@ -2426,7 +2389,7 @@ function localExportGroups(){
         desc:"警告 "+warnCount+" 項・未完全比對 "+unmatched+" 筆"});
     }
     if(files.length)groups.push({source:"local",month:month,
-      label:(S.sample?"本機範例資料":"本機計算結果")+"｜"+month,files:files});
+      label:"本機計算結果｜"+month,files:files});
   });
   return groups;
 }
@@ -2473,8 +2436,6 @@ function renderExports(){
   var local=localExportGroups(),cloud=sbSession?cloudExportGroups():[];
   var inputGroups=sbSession?cloudInputGroups():[];
   var notes=[];
-  if(S.sample&&(local.length))
-    notes.push("⚠️ 本機是範例資料，不是正式帳。");
   if(!sbSession)
     notes.push("尚未登入 Supabase，只列本機檔案。");
   else if(!cloud.length)
@@ -2732,7 +2693,7 @@ function localReportData(month){
   var pvHere=pv&&pv.month===month?pv:null,cur=localExportCurrentMonth();
   var sum=function(f){return st?st.rows.reduce(function(s,r){return s+num(r[f])},0):0};
   return makeReportData({month:month,
-    sourceLabel:(S.sample?"本機範例資料":"本機計算結果"),
+    sourceLabel:"本機計算結果",
     upper:sum("upperRent"),lower:sum("lowerRent"),
     settleTotal:sum("totalRent"),settleOut:sum("outRent"),settleBal:sum("balance"),
     settleRows:st?st.rows.length:null,
@@ -3866,7 +3827,6 @@ async function sbRestoreSnapshotPayload(month,payload){
    第 1 步租金明細品項未存雲端，period 只重建出庫記錄（rows 為空），
    月結／加工／利潤／台帳／重量表以備份 raw 資料重建。 */
 function sbSyncLocalAfterRestore(month,payload,target){
-  S.sample=false;
   S.weights=sbApplyCloudWeights(payload.weights||[]);
   S.ledger=sbCloudLedgerToLocal(payload.ledger||[]);
   S.processing=(payload.processing||[]).map(function(r){
@@ -4022,7 +3982,6 @@ async function sbHandleRestore(){
   }
 }
 async function sbSaveToCloud(source){
-  if(S.sample)throw new Error("目前是範例資料，不存雲端；請清除範例、匯入正式檔案計算後再存");
   var month=sbCurrentMonth();
   if(!month)throw new Error("找不到月份，請先跑一鍵計算");
   if(!S.settlements[month]&&!(S.profitPreview&&S.profitPreview.month===month))
@@ -4385,6 +4344,200 @@ function sbInit(){
   }
 }
 
+
+/* ============ 預覽最後一次紀錄（唯讀） ============
+   登入 Supabase：讀雲端最新月份 rent_runs＋月結／出庫／轉加工／利潤明細
+   ＋台帳全部＋備份與原始檔份數；未登入：讀本機最後一次計算。
+   只讀不寫：不動目前資料（S）、不扣台帳、不存雲端。 */
+var lastPreview={data:null,tab:"settlement",loading:false};
+var LAST_TABS=[["settlement","月結算"],["outbound","出庫"],["processing","轉加工"],["profit","利潤"],["ledger","台帳"]];
+function lastTables(month,settleRows,outs,processing,profitHeaders,profitResults,ledgerRows){
+  var settle=settlementSheetFor(month,settleRows||[],outs||[],"").sheets;
+  var proc=processingSheetFor(month,ledgerRows||[],processing||[],"").sheets;
+  var profit=profitSheetFor(month,profitHeaders||[],profitResults||[],"").sheets;
+  var ledger=ledgerSheetFor(ledgerRows||[],"").sheets;
+  return{settlement:settle[0],outbound:settle[1],processing:proc[1],
+    profit:profit[0],ledger:ledger[0]};
+}
+function lastLedgerStats(rows){
+  var pending=(rows||[]).filter(function(l){return num(l.remaining)>0});
+  return{count:pending.length,
+    cost:pending.reduce(function(t,l){return t+num(l.remaining)*num(l.unitPrice)},0)};
+}
+function lastProfitCounts(results){
+  return{count:results.length,
+    matched:results.filter(function(r){return r.status==="已比對"}).length,
+    partial:results.filter(function(r){return r.status==="部分比對"}).length,
+    unmatched:results.filter(function(r){return r.status==="未比對"}).length,
+    total:results.reduce(function(t,r){return t+num(r.cost)},0)};
+}
+function lastLocalData(){
+  if(!localStateHasData(S))return null;
+  var month=localExportCurrentMonth()||localCurrentMonth();
+  var st=month?S.settlements[month]:null;
+  var pv=(S.profitPreview&&S.profitPreview.month===month)?S.profitPreview:null;
+  var outs=month?allOutbound().filter(function(o){return o.month===month}):allOutbound();
+  if(!st&&!pv&&!outs.length&&!S.ledger.length&&!S.processing.length)return null;
+  var sum=function(f){return st?st.rows.reduce(function(t,r){return t+num(r[f])},0):0};
+  var pr=pv?pv.results:[],pc=lastProfitCounts(pr),lg=lastLedgerStats(S.ledger);
+  var rec=readLocalBackup();
+  var notes=[];
+  if(S.profitPreview&&!pv)
+    notes.push("利潤明細是 "+S.profitPreview.month+"，與此月份不同，未列入。");
+  if(pv)notes.push(pv.applied||S.profitRuns[pv.fingerprint]?
+    "利潤已確認核銷。":"利潤為預覽，尚未扣台帳。");
+  return{source:"本機最後一次計算（未登入 Supabase）",month:month||"目前",
+    upper:sum("upperRent"),lower:sum("lowerRent"),
+    settleTotal:sum("totalRent"),settleOut:sum("outRent"),settleBal:sum("balance"),
+    settleCount:st?st.rows.length:0,
+    profitCount:pc.count,matched:pc.matched,partial:pc.partial,
+    unmatched:pc.unmatched,profitTotal:pc.total,
+    ledgerCount:S.ledger.length,pendingCount:lg.count,pendingCost:lg.cost,
+    backupLabel:"本機上一版備份",
+    backupValue:rec?"1 份（"+fmtDateTime(rec.savedAt)+"）":"0 份",
+    inputLabel:"原始檔",inputValue:"—（未登入）",
+    extraNote:notes.join(""),
+    tables:lastTables(month||"目前",st?st.rows:[],outs,S.processing,
+      pv?pv.headers:[],pr,S.ledger)};
+}
+async function lastFetchInputsMeta(month){
+  try{
+    return await sbSelectAll("rent_inputs","month=eq."+encodeURIComponent(month)+
+      "&select=kind,filename,created_at,count:rows->count&order=kind.asc");
+  }catch(e){
+    return sbSelectAll("rent_inputs","month=eq."+encodeURIComponent(month)+
+      "&select=kind,filename,created_at&order=kind.asc");
+  }
+}
+async function lastCloudData(){
+  var runs=await sbFetch("/rest/v1/rent_runs?select=id,month,upper_rent,lower_rent,"+
+    "settlement_total,settlement_outbound,settlement_balance,profit_matched,"+
+    "profit_unmatched,profit_rent_total,warnings,summary"+
+    "&order=month.desc&limit=1");
+  if(!runs||!runs.length)return null;
+  var run=runs[0],month=run.month,rid=encodeURIComponent(run.id);
+  var parts=await Promise.all([
+    sbSelectAll("rent_settlement","run_id=eq."+rid+"&select=*"),
+    sbSelectAll("rent_outbound","run_id=eq."+rid+"&select=*"),
+    sbSelectAll("rent_processing","run_id=eq."+rid+"&select=*"),
+    sbSelectAll("rent_profit","run_id=eq."+rid+"&select=*"),
+    sbSelectAll("rent_ledger","select=*&order=out_date.asc.nullslast"),
+    sbSelectAll("rent_snapshots","select=id").catch(function(){return null}),
+    lastFetchInputsMeta(month).catch(function(){return null})
+  ]);
+  var summary=run.summary||{};
+  var settleRows=cloudSettlementRows(parts[0]);
+  var outs=cloudOutboundRows(month,parts[1]);
+  var processing=cloudProcessingRows(parts[2]);
+  var profit=cloudProfitResults(parts[3]);
+  var ledgerRows=sbCloudLedgerToLocal(parts[4]);
+  var pc=lastProfitCounts(profit.results),lg=lastLedgerStats(ledgerRows);
+  var snaps=parts[5],inputs=parts[6];
+  var notes=[];
+  var warnCount=Array.isArray(run.warnings)?run.warnings.length:0;
+  if(warnCount)notes.push("警告 "+warnCount+" 項（詳見匯出檔案的異常清單）。");
+  if(inputs&&inputs.length)notes.push("原始檔："+inputs.map(function(r){
+    return (AUTO_TYPES[r.kind]||r.kind)+(r.count!=null?" "+fmtN(r.count)+" 筆":"");
+  }).join("、")+"。");
+  return{source:"☁️ Supabase 雲端最新月份紀錄",month:month,
+    upper:num(run.upper_rent),lower:num(run.lower_rent),
+    settleTotal:num(run.settlement_total),settleOut:num(run.settlement_outbound),
+    settleBal:num(run.settlement_balance),
+    settleCount:settleRows.length||num(summary.settlement_rows),
+    profitCount:pc.count||num(summary.profit_rows),
+    matched:pc.count?pc.matched:num(run.profit_matched),
+    partial:pc.count?pc.partial:num(summary.profit_partial),
+    unmatched:pc.count?pc.unmatched:num(run.profit_unmatched),
+    profitTotal:num(run.profit_rent_total),
+    ledgerCount:ledgerRows.length,pendingCount:lg.count,pendingCost:lg.cost,
+    backupLabel:"雲端備份",
+    backupValue:snaps?snaps.length+" 份":"—（讀取失敗）",
+    inputLabel:"原始檔（"+month+"）",
+    inputValue:inputs?inputs.length+" 份":"—（讀取失敗）",
+    extraNote:notes.join(""),
+    tables:lastTables(month,settleRows,outs,processing,
+      profit.headers,profit.results,ledgerRows)};
+}
+function lastTableHtml(sh){
+  var totalRows=sh.rows.length,showRows=sh.rows.slice(0,300);
+  var html='<p class="note" style="margin:2px 0">「'+esc(sh.name)+"」共 "+totalRows+" 筆"+
+    (totalRows>showRows.length?"（預覽先顯示前 "+showRows.length+" 筆，完整內容請到「匯出檔案」下載）":"")+"</p>";
+  html+='<div class="xl-tablewrap"><table><thead><tr>'+sh.headers.map(function(h,i){
+      return '<th class="'+((sh.numCols&&sh.numCols.indexOf(i)>=0)?"num":"")+'">'+esc(h)+"</th>"}).join("")+
+    "</tr></thead><tbody>"+
+    (showRows.length?showRows.map(function(r){
+      return "<tr>"+sh.headers.map(function(h,i){
+        var v=r[i],isNum=typeof v==="number";
+        return '<td class="'+((isNum||(sh.numCols&&sh.numCols.indexOf(i)>=0))?"num":"")+'">'+
+          esc(isNum?fmtN(v,Math.abs(v)<10&&v%1!==0?5:2):(v==null?"":v))+"</td>"}).join("")+"</tr>"}).join("")
+      :'<tr><td colspan="'+Math.max(1,sh.headers.length)+'" class="empty">無資料列</td></tr>')+
+    "</tbody></table></div>";
+  return html;
+}
+function renderLastPreview(){
+  var d=lastPreview.data;if(!d)return;
+  var cards=[["月份",d.month],
+    ["上期租金",fmtMoney(d.upper)],["下期租金",fmtMoney(d.lower)],
+    ["月結總計（"+d.settleCount+" 品項）",fmtMoney(d.settleTotal)],
+    ["月結出庫",fmtMoney(d.settleOut)],["月結結餘",fmtMoney(d.settleBal)],
+    ["利潤比對",d.profitCount+" 筆（已比對 "+d.matched+"・部分 "+d.partial+
+      "・未比對 "+d.unmatched+"）"],
+    ["應扣租金",fmtMoney(d.profitTotal)],
+    ["台帳（目前全部）",d.ledgerCount+" 筆・待核銷 "+d.pendingCount+" 筆"],
+    ["台帳待核銷金額",fmtMoney(d.pendingCost)],
+    [d.backupLabel,d.backupValue],[d.inputLabel,d.inputValue]];
+  var html="<h2>👀 最後一次紀錄預覽："+esc(d.month)+"</h2>"+
+    '<p class="note" style="margin:2px 0">'+esc(d.source)+
+    "・唯讀預覽，不改變目前資料、不扣台帳。"+
+    (d.extraNote?" "+esc(d.extraNote):"")+"</p>"+
+    '<div class="stats">'+cards.map(function(c){
+      return '<div class="stat"><b>'+esc(c[1])+"</b><small>"+esc(c[0])+"</small></div>";
+    }).join("")+"</div>"+
+    '<div class="xl-tabs">'+LAST_TABS.map(function(t){
+      return '<button data-last-tab="'+t[0]+'" class="'+
+        (t[0]===lastPreview.tab?"on":"")+'">'+esc(t[1])+"（"+
+        d.tables[t[0]].rows.length+" 筆）</button>";
+    }).join("")+"</div>"+
+    lastTableHtml(d.tables[lastPreview.tab])+
+    '<div class="xl-actions"><button class="btn ghost" id="btnLastClose">關閉預覽</button></div>';
+  $("lastSheet").innerHTML=html;
+}
+function showLastMessage(text){
+  lastPreview.data=null;
+  $("lastSheet").innerHTML="<h2>👀 最後一次紀錄預覽</h2>"+
+    '<p class="note">'+esc(text)+"</p>"+
+    '<div class="xl-actions"><button class="btn ghost" id="btnLastClose">關閉預覽</button></div>';
+  $("lastOverlay").classList.add("on");$("lastOverlay").scrollTop=0;
+}
+function closeLastPreview(){$("lastOverlay").classList.remove("on");lastPreview.data=null}
+async function openLastPreview(){
+  if(lastPreview.loading)return;
+  if(previewTxn){
+    alert2("試算預覽尚未確認，請先按上方預覽列「確認寫入」或「取消／重算」，再預覽最後一次紀錄");
+    var pb=$("previewBar");
+    if(pb)pb.scrollIntoView({behavior:"smooth",block:"center"});
+    return;
+  }
+  var btn=$("btnLastPreview"),oldText=btn.textContent;
+  lastPreview.loading=true;btn.disabled=true;btn.textContent="讀取最後一次紀錄中…";
+  try{
+    var data=sbSession?await lastCloudData():lastLocalData();
+    if(!data){
+      showLastMessage(sbSession?
+        "雲端尚無計算紀錄。先跑一鍵計算並存到 Supabase 後，這裡會顯示最新月份的狀況。":
+        "本機尚無計算紀錄。先跑一鍵計算，或登入 Supabase 預覽雲端最新月份紀錄。");
+      return;
+    }
+    lastPreview.data=data;lastPreview.tab="settlement";
+    renderLastPreview();
+    $("lastOverlay").classList.add("on");$("lastOverlay").scrollTop=0;
+  }catch(e){
+    showLastMessage("❌ 讀取失敗："+e.message+"。目前資料未被改變。");
+  }finally{
+    lastPreview.loading=false;btn.disabled=false;btn.textContent=oldText;
+  }
+}
+
 /* ============ 畫面 ============ */
 var currentStep=0, uploadedFiles={};
 var STEP_NAMES=["⚡ 一鍵自動化","上／下期租金","月結分攤","出庫分流","轉加工","台帳","利潤核銷","📥 匯出檔案","🗂 備份與恢復"];
@@ -4428,7 +4581,6 @@ function renderStats(){
     ["台帳待核銷租金",fmtMoney(ledgerCost)],
     ["利潤已核銷",Object.keys(S.profitRuns).length+" 份"]
   ].map(function(c){return '<div class="stat"><b>'+esc(c[1])+"</b><small>"+esc(c[0])+"</small></div>"}).join("");
-  $("sampleBanner").className="banner"+(S.sample?" on":"");
   $("weightNote").textContent=Object.keys(S.weights).length?"重量表 "+Object.keys(S.weights).length+" 個鍵值":"尚未匯入重量表";
 }
 function outboundCols(editable){
@@ -4754,7 +4906,7 @@ function confirmPreview(){
   if(!previewTxn||!previewTxn.ready)return;
   var txn=previewTxn,snapState=JSON.parse(txn.snapshot),warn="";
   /* 確認寫入前，把寫入前的狀態存成本機上一版（可退回） */
-  if(!snapState.sample&&localStateHasData(snapState)){
+  if(localStateHasData(snapState)){
     var existing=readLocalBackup();
     if(!existing||JSON.stringify(existing.state)!==txn.snapshot){
       try{
@@ -4826,7 +4978,6 @@ async function handleCalc1(){
     }
     S.periods[month+"|"+period]={month:month,period:period,start:$("m1Start").value,end:$("m1End").value,
       rows:result.rows,outbound:result.outbound,warnings:result.warnings};
-    S.sample=false;
     /* 若該月已月結，重新回填單價 */
     if(S.settlements[month])backfillOutboundPrices(month,S.settlements[month]);
     saveState();renderAll();
@@ -4987,7 +5138,7 @@ function init(){
       var lines=parseProcessingWorkbook(await readWorkbook(uploadedFiles.process));
       if(!lines.length)throw new Error("加工單讀不到母件／子件明細，請確認欄位含母件品名批號數量、子件品名批號數量");
       backupLocalState("加工單重作前",localCurrentMonth());
-      S.processing=allocateProcessing(lines);S.sample=false;saveState();renderAll();
+      S.processing=allocateProcessing(lines);saveState();renderAll();
       var missing=S.processing.filter(function(p){return p.status==="母件單價缺漏"}).length;
       msg("s4Msg","✅ 加工單解析完成："+lines.length+" 行明細、"+S.processing.length+" 筆成品"+
         (missing?"；"+missing+" 筆母件單價缺漏，原因與近似候選已列在表格":"；母件單價全數找到，可轉台帳"),missing?"info":"ok");
@@ -5012,7 +5163,7 @@ function init(){
     try{
       var rows=parseLedgerSheet(await readWorkbook(uploadedFiles.ledger));
       backupLocalState("台帳匯入前",localCurrentMonth());
-      var r=importLedgerRows(rows);S.sample=false;saveState();renderAll();
+      var r=importLedgerRows(rows);saveState();renderAll();
       msg("s5Msg","✅ 台帳匯入：新增 "+r.added+" 筆，重複略過 "+r.skipped+" 筆","ok");
     }catch(e){msg("s5Msg","❌ "+e.message,"err")}
   },"change");
@@ -5042,7 +5193,7 @@ function init(){
       var fp=hashStr(parsed.sheet+"|"+month+"|"+JSON.stringify(parsed.rows.map(function(r){return r.raw})));
       S.profitPreview={fingerprint:fp,month:month,sheet:parsed.sheet,headers:parsed.headers,
         results:previewProfit(parsed,month),applied:!!S.profitRuns[fp]};
-      S.sample=false;saveState();renderAll();
+      saveState();renderAll();
       var rows=S.profitPreview.results;
       msg("s6Msg","預覽完成（工作表「"+parsed.sheet+"」）："+rows.length+" 筆，已比對 "+
         rows.filter(function(r){return r.status==="已比對"}).length+"、部分 "+
@@ -5078,12 +5229,11 @@ function init(){
        rows:Object.keys(proj).map(function(k){return[k,proj[k]]}).sort(function(a,b){return b[1]-a[1]})}
     ]);
   });
-  $("btnSample").addEventListener("click",function(){
-    backupLocalState("載入範例前",localCurrentMonth());
-    loadSample();
-    $("m1Month").value="2026-12";$("m2Month").value="2026-12";$("m6Month").value="2026-12";
-    $("m1Period").value="上期";syncPeriodDates();currentStep=1;renderAll();
-    msg("s1Msg","範例資料已載入（非正式帳）","info");
+  $("btnLastPreview").addEventListener("click",openLastPreview);
+  $("lastOverlay").addEventListener("click",function(e){
+    if(e.target===this||e.target.id==="btnLastClose"){closeLastPreview();return}
+    var tb=e.target.closest&&e.target.closest("[data-last-tab]");
+    if(tb){lastPreview.tab=tb.getAttribute("data-last-tab");renderLastPreview()}
   });
   $("btnBackupOut").addEventListener("click",function(){
     var blob=new Blob([JSON.stringify(S,null,2)],{type:"application/json"});
@@ -5099,7 +5249,8 @@ function init(){
         var p=JSON.parse(reader.result);
         if(!p||p.version!==1)throw new Error("備份格式不符");
         backupLocalState("匯入 JSON 備份前",localCurrentMonth());
-        S=Object.assign(defaultState(),p);autoRun=null;saveState();renderAll();renderLocalBackup();
+        if(p.sample)throw new Error("這是舊版範例資料備份，範例功能已刪除，不匯入");
+        delete p.sample;S=Object.assign(defaultState(),p);autoRun=null;saveState();renderAll();renderLocalBackup();
         alert2("JSON 備份已匯入");
       }catch(e){alert2("匯入失敗："+e.message)}
     };
