@@ -171,11 +171,10 @@ ol.progress li.err small{color:inherit}
 <div class="wrap">
   <div class="topbar">
     <h1>租金成本工具</h1>
-    <p>上／下期租金 → 月結分攤 → 出庫分流 → 轉加工 → 台帳 → 利潤核銷。登入 Supabase 後紀錄存雲端（確認核銷自動存檔，覆蓋同月份前自動備份、重作不對可恢復上一版）；未登入則存這台裝置的瀏覽器，重作前也會自動備份本機上一版。要匯出的檔案在「📥 匯出檔案」分頁看得到、逐份下載；本次一鍵用到的原始輸入檔（上／下期租金表、出入庫、加工單、利潤表等）也會一併存進 Supabase，可在匯出分頁下載回來，或在一鍵區選月份直接從雲端原始檔重跑、不用重新丟檔。</p>
     <div class="flow"><span>⚡ 一鍵自動化</span><span>1 上／下期租金</span><span>2 月結分攤</span><span>3 出庫分流</span><span>4 轉加工</span><span>5 台帳</span><span>6 利潤核銷</span><span>📥 匯出檔案</span><span>🗂 備份與恢復</span></div>
   </div>
   <div class="cloudpanel" id="sbPanel">
-    <div class="cloudhead"><b>☁️ Supabase 雲端紀錄</b><span class="note" id="sbStatus">未登入（本機模式：計算照常，紀錄只存這台裝置）</span></div>
+    <div class="cloudhead"><b>☁️ Supabase 雲端紀錄</b><span class="note" id="sbStatus">未登入</span></div>
     <div class="cloudrow" id="sbLoginForm">
       <div class="field"><label>Email</label><input type="email" id="sbEmail" autocomplete="email" placeholder="you@example.com"></div>
       <div class="field"><label>密碼</label><input type="password" id="sbPassword" autocomplete="current-password" placeholder="至少 6 碼"></div>
@@ -194,9 +193,8 @@ ol.progress li.err small{color:inherit}
       <h3 class="sub">雲端歷史紀錄</h3>
       <div class="tblwrap" id="sbHistory"></div>
     </div>
-    <p class="note">登入後：一鍵按「確認核銷」會自動存檔到 Supabase（同月份覆蓋該月紀錄，不重複扣台帳；覆蓋前自動備份，見「🗂 備份與恢復」分頁），台帳與重量表以雲端為準載入；雲端有資料時一鍵每月只需丟 6 份檔案，重量表／前期月結算／加工原料台帳／在途銷貨台帳自動帶入（丟了檔案以檔案為準）。也可隨時按「存到 Supabase」補存。未登入時工具照常計算，紀錄只存本機，一鍵需丟齊 10 份（重量表已記住可免丟）；本機重作／核銷／匯入／清除前也會自動備份上一版，可在「🗂 備份與恢復」分頁用「恢復本機上一版」退回。存檔時本次一鍵用到的原始輸入檔也會同步存進 Supabase（同月份同種類覆蓋），可在「📥 匯出檔案」分頁的「原始輸入檔」區逐份下載，或在一鍵區選月份從雲端原始檔重跑。匯出檔案（提交報告三件、加工帳、台帳、異常清單、原始輸入檔，含雲端歷史月份）集中在「📥 匯出檔案」分頁。</p>
   </div>
-  <div class="banner" id="sampleBanner">⚠️ 目前是「範例資料」試算，不是正式帳。看完流程後請按「清除全部資料」再匯入正式檔案。</div>
+  <div class="banner" id="sampleBanner">⚠️ 範例資料，不是正式帳。</div>
   <div class="stats" id="stats"></div>
   <div class="toolbar">
     <button class="btn amber" id="btnSample">載入範例試算（範例）</button>
@@ -210,10 +208,9 @@ ol.progress li.err small{color:inherit}
   <!-- STEP 0 一鍵自動化 -->
   <section class="step" id="step0">
     <h2>⚡ 一鍵自動化</h2>
-    <p class="desc">一次丟入 Excel，自動辨識是哪一份，依序跑：上期租金 → 下期租金 → 月結分攤 → 出庫分流 → 裝櫃調撥進台帳 → 匯入原料／在途台帳 → 轉加工分攤進台帳 → 利潤核銷預覽。已登入 Supabase 且雲端有資料時，重量表、前期月結算、加工原料台帳、在途銷貨台帳改為選填、自動從雲端帶入，每月只需丟 6 份（上／下期租金表、上／下期出入庫、加工單、利潤表）；選填檔案若有丟，以丟入檔案為準覆蓋雲端。未登入或雲端無該項資料時，維持原本 10 份必填（重量表已記住可免丟）。上／下期租金表會用結存銜接與出入庫勾稽配對，不靠檔名猜；辨識列表會顯示每份筆數、日期範圍與勾稽結果，判錯可直接改。重跑同月份會先清掉該月上一輪產生的期間、裝櫃／加工台帳與利潤預覽，再用這次檔案重算，避免舊結果混入。警告會集中列出但不中斷；缺檔、無法辨識、母件無單價會停在該步說明。利潤核銷預覽後仍要按確認才正式扣台帳。原手動六步驟保留在後面，可隨時切過去檢查或修正。存到 Supabase 時，本次用到的原始輸入檔會一併記錄在雲端；之後在下方選月份按「從雲端原始檔重跑」，就能讀回該月原始檔直接重跑、不用重新丟檔（當初沒丟的選填檔仍由目前雲端帶入），重跑結果照常可確認核銷存檔（覆蓋前先自動備份）。</p>
     <label class="dropzone" id="autoDrop">
       <b>把 Excel 拖到這裡，或點一下多選</b>
-      <small id="autoDropHint">上期租金表、上期出入庫、下期租金表、下期出入庫、重量表、前期月結算、加工原料台帳、在途銷貨台帳、加工單、利潤表（共 10 份）</small>
+      <small id="autoDropHint"></small>
       <input type="file" id="fAuto" accept=".xlsx,.xls" multiple>
     </label>
     <div class="grid" style="margin-top:12px">
@@ -224,7 +221,7 @@ ol.progress li.err small{color:inherit}
     <div class="searchrow" id="sbRerunRow">
       <select id="sbInputMonth" aria-label="雲端原始檔月份"><option value="">雲端原始檔：尚未登入或尚無紀錄</option></select>
       <button class="btn ghost" id="btnSbRerun" disabled>☁️ 從雲端原始檔重跑</button>
-      <span class="note" id="sbInputNote">登入 Supabase 後，這裡可選已存原始檔的月份直接重跑，不用重新丟檔。</span>
+      <span class="note" id="sbInputNote"></span>
     </div>
     <div id="autoRecognize"></div>
     <div class="toolbar">
@@ -238,7 +235,6 @@ ol.progress li.err small{color:inherit}
     <div class="toolbar" id="autoApplyRow" style="display:none">
       <button class="btn amber" id="btnAutoApply">確認核銷（扣台帳）</button>
       <button class="btn ghost btnSbSave">存到 Supabase</button>
-      <span class="note">預覽不扣台帳；確認後同一份利潤表重跑不會重複核銷。已登入 Supabase 時，確認核銷會自動存檔，覆蓋前先自動備份上一版。</span>
     </div>
     <h3 class="sub">成品下載</h3>
     <div class="toolbar">
@@ -250,13 +246,11 @@ ol.progress li.err small{color:inherit}
       <button class="btn ghost" id="btnGoExports">📥 到「匯出檔案」分頁看全部檔案</button>
     </div>
     <p class="note" id="autoDlNote"></p>
-    <p class="note">提交報告三件（月結算、利潤表、報告 PDF）、加工帳、台帳與雲端歷史月份的檔案，集中在「📥 匯出檔案」分頁，每個檔案一列看得到檔名再下載。</p>
   </section>
 
   <!-- STEP 1 -->
   <section class="step" id="step1">
     <h2>第 1 步｜上／下期租金計算</h2>
-    <p class="desc">上傳租金表、出入庫記錄表、重量表。期初庫存與本期入庫逐筆計租金：天數 &gt; 10 用整期費率 × 重量，≤ 10 用費率 ÷ 15 × 天數 × 重量；入庫另計出入庫費 × 入庫重量。出庫逐筆記錄類型、專案、備註、往來對象、部門，分類與專案可人工修正。</p>
     <div class="grid">
       <div class="field"><label>月份</label><input type="month" id="m1Month"></div>
       <div class="field"><label>期間</label><select id="m1Period"><option value="上期">上期（1–15 日）</option><option value="下期">下期（16–月末）</option></select></div>
@@ -283,14 +277,12 @@ ol.progress li.err small{color:inherit}
     <div class="searchrow"><input type="search" id="s1Search" placeholder="搜尋產品／批號／部門"></div>
     <div class="tblwrap" id="s1Table"></div>
     <h3 class="sub">本期出庫記錄（分類、專案可直接改）</h3>
-    <p class="note">銷售出庫要有專案（利潤表要用）；調撥分加工／裝櫃。改完自動儲存。</p>
     <div class="tblwrap" id="s1OutTable"></div>
   </section>
 
   <!-- STEP 2 -->
   <section class="step" id="step2">
     <h2>第 2 步｜月結分攤</h2>
-    <p class="desc">同月上期 + 下期 + 前期結餘一起結算。分攤單價 =（前期結餘 + 上期租金 + 下期租金）÷（上期結存 + 本月入庫）；月租金（出庫）= min(round(單價 × 本期出庫), 租金總計)；結餘 = 總計 − 出庫，留在庫內下月繼續累計。單價會回填該月每一筆出庫，算出出庫租金成本；抓不到會寫明原因。</p>
     <div class="grid">
       <div class="field"><label>結算月份</label><input type="month" id="m2Month"></div>
     </div>
@@ -313,7 +305,6 @@ ol.progress li.err small{color:inherit}
   <!-- STEP 3 -->
   <section class="step" id="step3">
     <h2>第 3 步｜出庫分流</h2>
-    <p class="desc">銷售出庫留待當月利潤表比對（要有專案）；調撥－加工等加工單比對；調撥－裝櫃送台帳躺著，等銷貨單完成、對應專案再核銷回填。送台帳不會重複送。</p>
     <div class="toolbar">
       <button class="btn" id="btnSendRaw">加工調撥 → 建原料台帳</button>
       <button class="btn amber" id="btnSendContainer">裝櫃調撥 → 送台帳</button>
@@ -333,7 +324,6 @@ ol.progress li.err small{color:inherit}
   <!-- STEP 4 -->
   <section class="step" id="step4">
     <h2>第 4 步｜轉加工租金分攤</h2>
-    <p class="desc">上傳加工單（可多工作表），自動辨識母件／原料與子件／成品的名稱、批號、數量。母件單價優先用加工調撥出庫成本加權，其次原料台帳、月結單價。一母多子依子件數量比例分攤，多母一子加總。成品確認後轉台帳（防重複），原料台帳保留歷史並標示已轉成品。</p>
     <div class="grid">
       <label class="filebox" id="boxProcess"><b>加工單 (.xlsx)</b><small>母件品名／批號／數量、子件品名／批號／數量</small><input type="file" id="fProcess" accept=".xlsx,.xls"></label>
     </div>
@@ -349,7 +339,6 @@ ol.progress li.err small{color:inherit}
   <!-- STEP 5 -->
   <section class="step" id="step5">
     <h2>第 5 步｜台帳</h2>
-    <p class="desc">已調撥出庫、已轉成品的帳掛在這裡，不再回原庫存算租金；等真的銷售出去時，再抓台帳租金單價核銷。未核銷、部分核銷都可供利潤比對；核銷完保留歷史不刪除。可匯入既有在途台帳 Excel。</p>
     <div class="grid">
       <label class="filebox" id="boxLedger"><b>匯入既有台帳 (.xlsx)</b><small>產品名稱、批號、出庫日期、原始數量、累計核銷、剩餘數量、單價、總成本、來源、狀態、備註</small><input type="file" id="fLedger" accept=".xlsx,.xls"></label>
     </div>
@@ -380,7 +369,6 @@ ol.progress li.err small{color:inherit}
   <!-- STEP 6 -->
   <section class="step" id="step6">
     <h2>第 6 步｜利潤核銷（應扣租金）</h2>
-    <p class="desc">上傳利潤表，自動找含專案、產品名稱、批號、數量的工作表（批號與小批號都試）。比對順序：當月銷售出庫（專案＋產品／代碼＋批號，逐筆分配防重複）→ 台帳成品／裝櫃 → 加工成品 → 月結單價。先預覽，確認後才扣台帳；同一份利潤表重跑不會重複核銷。未比對會列原因與近似候選。</p>
     <div class="grid">
       <div class="field"><label>利潤表月份（對當月銷售出庫）</label><input type="month" id="m6Month"></div>
       <label class="filebox" id="boxProfit"><b>利潤表 (.xlsx)</b><small>專案／專案名稱、產品名稱、批號／小批號、數量</small><input type="file" id="fProfit" accept=".xlsx,.xls"></label>
@@ -400,12 +388,10 @@ ol.progress li.err small{color:inherit}
   <!-- 備份與恢復 -->
   <section class="step" id="step8">
     <h2>🗂 備份與恢復</h2>
-    <p class="desc">檔案重作算錯時在這裡退回上一版：雲端備份在每次存到 Supabase 覆蓋同月份前自動建立（含該月原始輸入檔），恢復前也會先備份目前狀態；每份備份可刪除，刪掉最新一份後「恢復最新一筆備份」會自動指向次新那筆，刪除不影響目前雲端正式資料。本機上一版則在重作／核銷／匯入／清除前自動備份，也可刪除。</p>
     <div class="msg" id="backupMsg"></div>
     <h3 class="sub">雲端備份（Supabase） <span class="note" id="sbSnapshotCount"></span></h3>
-    <p class="note" id="sbSnapshotLoginNote">尚未登入 Supabase：登入後（頁面上方雲端區）這裡會顯示雲端備份列表，可選一份按「恢復」退回當時狀態。</p>
+    <p class="note" id="sbSnapshotLoginNote">尚未登入 Supabase</p>
     <div id="sbSnapshotWrap" style="display:none">
-      <p class="note">每次存到 Supabase 覆蓋同月份前，會先自動備份雲端該月份紀錄、四張明細、原始輸入檔、台帳與重量表（備份失敗會擋下存檔，不會默默覆蓋）。發現重作的檔案不對，按該份備份的「恢復」即可退回備份當下狀態（原始輸入檔一併還原）；恢復前也會先自動備份目前狀態。備份保留最近 36 份，超過自動刪最舊；不需要的備份可按「刪除」（會先確認），刪除不影響目前雲端正式資料。</p>
       <div class="toolbar">
         <button class="btn amber" id="btnSbRestoreLatest" disabled>恢復最新一筆備份</button>
         <span class="note" id="sbLatestNote">尚無備份</span>
@@ -415,7 +401,6 @@ ol.progress li.err small{color:inherit}
       <div class="tblwrap" id="sbSnapshots"></div>
     </div>
     <h3 class="sub">本機上一版</h3>
-    <p class="note">未登入或只想退回這台裝置的資料時用這裡：恢復後本機資料退回備份當下狀態，目前狀態會先存成新的備份，恢復錯了再按一次即可退回來；雲端資料不受影響。</p>
     <div class="toolbar">
       <button class="btn ghost" id="btnLocalBackupNow">備份本機目前狀態</button>
       <button class="btn amber" id="btnLocalRestore" disabled>恢復本機上一版</button>
@@ -428,10 +413,9 @@ ol.progress li.err small{color:inherit}
   <!-- 匯出檔案 -->
   <section class="step" id="step7">
     <h2>📥 匯出檔案</h2>
-    <p class="desc">所有可匯出的檔案集中在這裡，每個檔案一列看得到檔名、月份與內容說明，按右邊按鈕下載。「提交報告（主要資料）」是月結算 Excel、利潤表 Excel（填好租金四欄）與報告 PDF 三件；加工帳、台帳在「另外拋出」區各自獨立下載；異常／未比對清單另外保留；下方另有「原始輸入檔」區，列出雲端每個月份存的原始檔（種類、原檔名、筆數），可逐份下載回 Excel。本機目前計算結果與雲端歷史月份（登入 Supabase 後）都會列出來，雲端月份的檔案會從雲端明細重新產生。</p>
     <div class="toolbar">
       <button class="btn ghost" id="btnExportRefresh">重新整理雲端清單</button>
-      <span class="note">「全部下載 Excel」會依序下載該月份的 Excel 檔案（報告 PDF 請按該列按鈕開啟後下載）；瀏覽器若詢問是否允許多個檔案下載，請允許。</span>
+      <span class="note">瀏覽器詢問多檔下載時請允許</span>
     </div>
     <div class="msg" id="exportMsg"></div>
     <div id="exportList"></div>
@@ -441,7 +425,7 @@ ol.progress li.err small{color:inherit}
   <div class="report-actions">
     <button class="btn amber" id="btnReportPrint">⬇ 下載報告 PDF</button>
     <button class="btn ghost" id="btnReportClose">關閉報告</button>
-    <span class="note" id="reportPrintNote">按「下載報告 PDF」直接存成 PDF 檔；也可以用瀏覽器列印功能（Ctrl+P）列印這份報告。</span>
+    <span class="note" id="reportPrintNote"></span>
   </div>
   <div class="report-sheet" id="reportSheet"></div>
 </div>
@@ -543,10 +527,8 @@ function renderLocalBackup(){
   btn.disabled=!rec;
   var delBtn=$("btnLocalDelete");if(delBtn)delBtn.disabled=!rec;
   note.textContent=rec?
-    "本機上一版備份："+fmtDateTime(rec.savedAt)+
-      (rec.month?"（"+rec.month+"）":"")+"，"+(rec.reason||"覆蓋前自動備份")+
-      "；按「恢復本機上一版」可退回（恢復前目前狀態會先存成新的備份）":
-    "尚無本機上一版備份（重作／核銷／匯入／清除前會自動備份）";
+    "本機上一版："+fmtDateTime(rec.savedAt)+(rec.month?"（"+rec.month+"）":""):
+    "尚無本機上一版備份";
 }
 function backupLocalState(reason,month){
   if(S.sample)return{ok:false,skipped:true,error:"範例資料不備份，保留原備份"};
@@ -1837,10 +1819,10 @@ function autoMissingNotes(chk){
 function autoCloudNotes(chk){
   var notes=[];
   if(chk.cloudUsed.length)
-    notes.push("☁️ 雲端帶入（不用丟檔）："+chk.cloudUsed.map(function(t){
+    notes.push("☁️ 雲端帶入："+chk.cloudUsed.map(function(t){
       return autoCloudLabel(t,chk.cloud)}).join("、"));
   if(chk.fileOverride.length)
-    notes.push("已丟選填檔案、以檔案為準覆蓋雲端："+chk.fileOverride.map(function(t){
+    notes.push("以丟入檔案為準："+chk.fileOverride.map(function(t){
       return AUTO_TYPES[t]}).join("、"));
   if(!chk.present.weight&&!chk.cloud.weight&&Object.keys(S.weights).length)
     notes.push("重量表用已記住的（未丟入新重量表）");
@@ -1853,32 +1835,24 @@ function renderAuto(){
   if(hint){
     var cloudAvail=AUTO_CLOUD_OPTIONAL.filter(function(t){return chk.cloud[t]});
     hint.textContent=cloudAvail.length?
-      "每月必填 6 份：上期租金表、上期出入庫、下期租金表、下期出入庫、加工單、利潤表；"+
-      cloudAvail.map(function(t){return AUTO_TYPES[t]}).join("、")+"可由 Supabase 雲端帶入不用丟（丟了以檔案為準）"+
-      (cloudAvail.length<AUTO_CLOUD_OPTIONAL.length?
-        "；其餘選填雲端尚無資料、仍需丟檔":""):
-      "上期租金表、上期出入庫、下期租金表、下期出入庫、重量表、前期月結算、加工原料台帳、在途銷貨台帳、加工單、利潤表（共 10 份"+
-      (chk.cloud.loggedIn?"；雲端尚無可帶入資料":"；登入 Supabase 且雲端有資料後只需丟 6 份")+"）";
+      "必填 6 份：上期租金表、上期出入庫、下期租金表、下期出入庫、加工單、利潤表（其餘雲端帶入）":
+      "需丟齊 10 份（登入 Supabase 且雲端有資料後只需 6 份）";
   }
   if(!autoFiles.length){
     var lines=[];
     if(chk.cloudUsed.length||AUTO_CLOUD_OPTIONAL.some(function(t){return chk.cloud[t]})){
-      lines.push("☁️ 已登入 Supabase，雲端可帶入："+
+      lines.push("☁️ 雲端帶入："+
         AUTO_CLOUD_OPTIONAL.filter(function(t){return chk.cloud[t]})
-          .map(function(t){return autoCloudLabel(t,chk.cloud)}).join("、")+"（不用丟檔，丟了以檔案為準）。");
+          .map(function(t){return autoCloudLabel(t,chk.cloud)}).join("、")+"。");
       var stillNeed=AUTO_CLOUD_OPTIONAL.filter(function(t){
         return !chk.cloud[t]&&chk.missing.indexOf(t)>=0});
-      lines.push("每月必填 6 份：上期租金表、上期出入庫、下期租金表、下期出入庫、加工單、利潤表"+
-        (stillNeed.length?"；另外雲端尚無、仍需丟檔："+
-          stillNeed.map(function(t){return AUTO_TYPES[t]}).join("、"):"")+"。");
+      if(stillNeed.length)lines.push("⚠️ 雲端尚無、仍需丟檔："+
+          stillNeed.map(function(t){return AUTO_TYPES[t]}).join("、")+"。");
       if(chk.missing.indexOf("prior")>=0&&chk.cloud.month)
-        lines.push("雲端沒有 "+chk.cloud.prevMonth+" 的計算紀錄，前期月結算需丟檔案（月份依出入庫日期帶入後會再核對）。");
+        lines.push("⚠️ 雲端沒有 "+chk.cloud.prevMonth+" 紀錄，前期月結算需丟檔案。");
     }else{
-      lines.push("尚未丟入檔案。"+(chk.cloud.loggedIn?
-        "雲端尚無可帶入的重量表／前期月結算／台帳，需丟齊 10 份（重量表已記住可免丟）；跑完並存到 Supabase 後，下個月只需丟 6 份。":
-        "未登入 Supabase，需丟齊 10 份（重量表已記住可免丟）；登入且雲端有資料後只需丟 6 份。"));
+      lines.push("尚未丟入檔案，需丟齊 10 份。");
     }
-    lines.push("丟入後這裡會列出每份檔案被辨識成什麼、幾筆，判錯可直接改；雲端帶入的項目也會逐項列出。");
     box.innerHTML='<p class="note">'+esc(lines.join(""))+"</p>";
   }else{
     var rows=autoFiles.map(function(f){
@@ -1888,9 +1862,7 @@ function renderAuto(){
       return{file:f,opts:opts};
     });
     chk.cloudUsed.forEach(function(t){
-      rows.push({cloudType:t,cloudInfo:autoCloudLabel(t,chk.cloud)+
-        (t==="prior"&&chk.cloud.prior.count==null?"；開始計算時讀取該月結餘與部門":"")+
-        "；不用丟檔，若丟入"+AUTO_TYPES[t]+"檔案則以檔案為準"});
+      rows.push({cloudType:t,cloudInfo:autoCloudLabel(t,chk.cloud)});
     });
     box.innerHTML='<div class="tblwrap" id="autoFileTable"></div><div id="autoMissing"></div>';
     renderTable("autoFileTable",[
@@ -1904,7 +1876,7 @@ function renderAuto(){
     ],rows,"");
     var notes=autoMissingNotes(chk),cloudNotes=autoCloudNotes(chk);
     $("autoMissing").innerHTML=notes.length?
-      '<div class="missingbox">⚠️ '+esc(notes.join("；"))+"。齊全後才能開始計算。"+
+      '<div class="missingbox">⚠️ '+esc(notes.join("；"))+"。"+
         (cloudNotes.length?"<br>"+esc(cloudNotes.join("；"))+"。":"")+"</div>"
       :'<div class="msg ok">✅ 可以開始計算（檔案 '+autoFiles.filter(function(f){
           return f.type!=="ignore"}).length+" 份"+
@@ -1943,8 +1915,7 @@ function renderAutoDownloads(){
   $("btnDlAnomaly").disabled=!(autoRun||pv||st);
   $("btnDlAll").disabled=!st&&!pv&&!hasLedger;
   $("autoDlNote").textContent=pv?(pv.applied||S.profitRuns[pv.fingerprint]
-    ?"利潤核銷已確認，台帳為核銷後狀態。"
-    :"利潤目前是預覽、尚未扣台帳；台帳下載的是核銷前狀態，確認核銷後再下載即為核銷後台帳。"):"";
+    ?"利潤已確認核銷。":"⚠️ 利潤為預覽，尚未扣台帳。"):"";
 }
 function tick(){return new Promise(function(r){setTimeout(r,30)})}
 function storePeriod(month,period,result,start,end,corrections){
@@ -2161,8 +2132,8 @@ async function runAuto(){
       ["應扣租金總額",fmtMoney(profitCost)]
     ];
     saveState();renderAll();
-    msg("autoMsg","✅ 一鍵計算完成。利潤是預覽狀態，確認無誤後按「確認核銷（扣台帳）」，成品在下方下載。"+
-      (autoRun.warnings.length?"另有 "+autoRun.warnings.length+" 項警告列在摘要下方。":"無警告。"),"ok");
+    msg("autoMsg","✅ 一鍵計算完成（利潤為預覽，確認後按「確認核銷」）。"+
+      (autoRun.warnings.length?"警告 "+autoRun.warnings.length+" 項。":""),"ok");
   }catch(e){
     setStep(stepIdx,"err",e.message);
     autoRun.summary=autoRun.summary||[["月份",month],["狀態","停在「"+AUTO_STEPS[stepIdx]+"」"]];
@@ -2310,18 +2281,13 @@ function ledgerStatusCounts(rows){
 }
 function ledgerDesc(rows,cloud){
   var c=ledgerStatusCounts(rows);
-  return (cloud?"雲端目前全部台帳":"全部台帳")+
-    "（含在途銷貨、裝櫃、加工成品等）"+rows.length+" 筆：未核銷 "+c.wait+
-    "、部分核銷 "+c.partial+"、已核銷／已轉成品 "+c.done+
-    "；待核銷租金 "+fmtMoney(c.pendingCost)+
-    (cloud?"；下載時由雲端台帳重新產生":"");
+  return rows.length+" 筆：未核銷 "+c.wait+"・部分 "+c.partial+
+    "・已核銷 "+c.done+"・待核銷租金 "+fmtMoney(c.pendingCost);
 }
 function processingDesc(ledgerRows,processing,cloud){
   var raw=(ledgerRows||[]).filter(function(l){return l.source==="加工原料"}).length;
   var child=(ledgerRows||[]).filter(function(l){return l.source==="加工成品"}).length;
-  return "加工原料台帳 "+raw+" 筆＋轉加工分攤明細 "+(processing||[]).length+
-    " 筆成品（母件／子件／分攤成本／單價，含母件明細）＋加工成品台帳 "+child+" 筆"+
-    (cloud?"；原料／成品台帳為雲端目前台帳，下載時重新產生":"");
+  return "原料 "+raw+" 筆・成品 "+(processing||[]).length+" 筆・成品台帳 "+child+" 筆";
 }
 function localExportCurrentMonth(){
   if(autoRun&&autoRun.month)return autoRun.month;
@@ -2346,26 +2312,21 @@ function localExportGroups(){
     if(st){
       var outs=allOutbound().filter(function(o){return o.month===month});
       files.push({type:"settlement",section:"main",name:exportFileName(month,"settlement"),
-        desc:"月結分攤 "+st.rows.length+" 品項＋出庫回填 "+outs.length+
-          " 筆；月結總計 "+fmtMoney(st.rows.reduce(function(s,r){return s+num(r.totalRent)},0))+
-          "、出庫吸收 "+fmtMoney(st.rows.reduce(function(s,r){return s+num(r.outRent)},0))+
-          "、結餘留庫 "+fmtMoney(st.rows.reduce(function(s,r){return s+num(r.balance)},0))});
+        desc:st.rows.length+" 品項・總計 "+fmtMoney(st.rows.reduce(function(s,r){return s+num(r.totalRent)},0))+
+          "・結餘 "+fmtMoney(st.rows.reduce(function(s,r){return s+num(r.balance)},0))});
     }
     if(pvHere){
       var pr=pvHere.results;
       files.push({type:"profit",section:"main",name:exportFileName(month,"profit"),
-        desc:"原利潤表欄位＋租金單價／應扣租金／租金來源／來源備註四欄，"+pr.length+
-          " 筆；應扣租金 "+fmtMoney(pr.reduce(function(s,r){return s+num(r.cost)},0))+
+        desc:pr.length+" 筆・應扣租金 "+fmtMoney(pr.reduce(function(s,r){return s+num(r.cost)},0))+
           "（已比對 "+pr.filter(function(r){return r.status==="已比對"}).length+
-          "、部分 "+pr.filter(function(r){return r.status==="部分比對"}).length+
-          "、未比對 "+pr.filter(function(r){return r.status==="未比對"}).length+"）"+
-          (pvHere.applied||S.profitRuns[pvHere.fingerprint]?"；已確認核銷":"；預覽狀態，尚未扣台帳")});
+          "・未比對 "+pr.filter(function(r){return r.status!=="已比對"}).length+"）"+
+          (pvHere.applied||S.profitRuns[pvHere.fingerprint]?"・已核銷":"・預覽")});
     }
     if(st||pvHere){
       files.push({type:"report",section:"main",name:exportFileName(month,"report"),
         btnLabel:"開啟報告／下載 PDF",
-        desc:"彙總報告：上／下期租金、月結總計／出庫／結餘、應扣租金、專案彙總、警告；開啟後下載 PDF"+
-          (pvHere?"":"（本機無此月利潤明細，利潤與專案彙總請用雲端歷史版報告）")});
+        desc:"彙總報告 PDF"+(pvHere?"":"（無利潤明細）")});
     }
     var rawCount=S.ledger.filter(function(l){return l.source==="加工原料"}).length;
     if(month===cur&&(S.processing.length||rawCount)){
@@ -2376,15 +2337,14 @@ function localExportGroups(){
       var applied=pv&&(pv.applied||S.profitRuns[pv.fingerprint]);
       files.push({type:"ledger",section:"extra",
         name:exportFileName(month,"ledger").replace(".xlsx",(applied?"（核銷後）":"")+".xlsx"),
-        desc:ledgerDesc(S.ledger,false)+(applied?"；核銷後狀態":"")});
+        desc:ledgerDesc(S.ledger,false)+(applied?"・核銷後":"")});
     }
     var warnCount=month===cur?(autoRun?(autoRun.warnings||[]).length:0):
       (st?(st.warnings||[]).length:0);
     var unmatched=pvHere?pvHere.results.filter(function(r){return r.status!=="已比對"}).length:0;
     if((month===cur&&(autoRun||pvHere||S.processing.length))||warnCount||unmatched){
       files.push({type:"anomaly",section:"anomaly",name:exportFileName(month,"anomaly"),
-        desc:"警告 "+warnCount+" 項＋利潤未完全比對 "+unmatched+" 筆"+
-          (warnCount||unmatched?"，逐筆列原因":"（無異常也會產生一份註明無異常）")});
+        desc:"警告 "+warnCount+" 項・未完全比對 "+unmatched+" 筆"});
     }
     if(files.length)groups.push({source:"local",month:month,
       label:(S.sample?"本機範例資料":"本機計算結果")+"｜"+month,files:files});
@@ -2399,43 +2359,31 @@ function cloudExportGroups(){
     var partial=num(summary.profit_partial);
     if(summary.settlement_rows!==0){
       files.push({type:"settlement",section:"main",name:exportFileName(month,"settlement"),
-        desc:"月結分攤"+(summary.settlement_rows!=null?" "+summary.settlement_rows+" 品項":"")+
-          "＋出庫回填"+(summary.outbound_rows!=null?" "+summary.outbound_rows+" 筆":"")+
-          "；月結總計 "+fmtMoney(run.settlement_total)+
-          "、結餘留庫 "+fmtMoney(run.settlement_balance)+
-          "；下載時由雲端月結明細重新產生"});
+        desc:(summary.settlement_rows!=null?summary.settlement_rows+" 品項・":"")+
+          "總計 "+fmtMoney(run.settlement_total)+"・結餘 "+fmtMoney(run.settlement_balance)});
     }
     if(summary.profit_rows!==0){
       files.push({type:"profit",section:"main",name:exportFileName(month,"profit"),
-        desc:"原利潤表欄位＋租金單價／應扣租金／租金來源／來源備註四欄"+
-          (summary.profit_rows!=null?"，"+summary.profit_rows+" 筆":"")+
-          "；應扣租金 "+fmtMoney(run.profit_rent_total)+
-          "（已比對 "+num(run.profit_matched)+"、部分 "+partial+
-          "、未比對 "+num(run.profit_unmatched)+"）；下載時由雲端利潤明細重新產生"});
+        desc:(summary.profit_rows!=null?summary.profit_rows+" 筆・":"")+
+          "應扣租金 "+fmtMoney(run.profit_rent_total)+
+          "（已比對 "+num(run.profit_matched)+"・未比對 "+
+          (partial+num(run.profit_unmatched))+"）"});
     }
     files.push({type:"report",section:"main",name:exportFileName(month,"report"),
       btnLabel:"開啟報告／下載 PDF",
-      desc:"彙總報告：上期租金 "+fmtMoney(run.upper_rent)+"、下期租金 "+
-        fmtMoney(run.lower_rent)+"、月結總計 "+fmtMoney(run.settlement_total)+
-        "、應扣租金 "+fmtMoney(run.profit_rent_total)+
-        "、專案彙總、警告 "+warnings.length+" 項；開啟後下載 PDF"});
+      desc:"彙總報告 PDF・應扣租金 "+fmtMoney(run.profit_rent_total)+
+        "・警告 "+warnings.length+" 項"});
     if(summary.processing_rows!==0){
       files.push({type:"processing",section:"extra",name:exportFileName(month,"processing"),
-        desc:"加工原料台帳＋轉加工分攤明細"+
-          (summary.processing_rows!=null?"（存檔時 "+summary.processing_rows+" 筆成品":"（成品")+
-          "，含母件／子件／分攤成本／單價）＋加工成品台帳；"+
-          "原料／成品台帳為雲端目前台帳，下載時重新產生"});
+        desc:"成品"+(summary.processing_rows!=null?" "+summary.processing_rows+" 筆":"")});
     }
     if(summary.ledger_rows!==0){
       files.push({type:"ledger",section:"extra",name:exportFileName(month,"ledger"),
-        desc:"雲端目前全部台帳（含在途銷貨、裝櫃、加工成品等，未核銷／部分核銷／已核銷狀態都在表內）"+
-          (summary.ledger_rows!=null?"；存檔時 "+summary.ledger_rows+" 筆":"")+
-          "；下載時由雲端台帳重新產生"});
+        desc:"全部台帳"+(summary.ledger_rows!=null?"（存檔時 "+summary.ledger_rows+" 筆）":"")});
     }
     files.push({type:"anomaly",section:"anomaly",name:exportFileName(month,"anomaly"),
-      desc:"警告 "+warnings.length+" 項＋利潤未完全比對 "+
-        (partial+num(run.profit_unmatched))+" 筆（部分 "+partial+
-        "、未比對 "+num(run.profit_unmatched)+"）；下載時由雲端警告與利潤明細重新產生"});
+      desc:"警告 "+warnings.length+" 項・未完全比對 "+
+        (partial+num(run.profit_unmatched))+" 筆"});
     return{source:"cloud",month:month,label:"☁️ 雲端歷史｜"+month,files:files};
   });
 }
@@ -2447,19 +2395,15 @@ function renderExports(){
   var inputGroups=sbSession?cloudInputGroups():[];
   var notes=[];
   if(S.sample&&(local.length))
-    notes.push("⚠️ 本機目前是「範例資料」，下方本機檔案是範例試算結果，不是正式帳。");
+    notes.push("⚠️ 本機是範例資料，不是正式帳。");
   if(!sbSession)
-    notes.push("尚未登入 Supabase：目前只列本機計算結果。登入（頁面上方雲端區）後，這裡也會列出雲端歷史月份，每個月都能重新產生檔案下載。");
+    notes.push("尚未登入 Supabase，只列本機檔案。");
   else if(!cloud.length)
-    notes.push(sbCloud.loaded?
-      "雲端尚無歷史月份紀錄：跑完一鍵並確認核銷存到 Supabase 後，該月份的檔案會出現在這裡。":
-      "雲端清單讀取中；若一直沒出現，請按「重新整理雲端清單」或上方「重新讀取雲端」。");
+    notes.push(sbCloud.loaded?"雲端尚無歷史紀錄。":"雲端清單讀取中…");
   var html=notes.map(function(n){
     return '<div class="warnbox">'+esc(n)+"</div>"}).join("");
   if(!local.length&&!cloud.length&&!inputGroups.length){
-    html+='<div class="missingbox">尚無可匯出的檔案。先到「⚡ 一鍵自動化」丟入檔案跑完計算（或手動完成月結／利潤預覽），成品就會列在這裡；'+
-      (sbSession?"雲端歷史月份則在確認核銷存檔後出現。":
-        "也可以先登入 Supabase 讀取雲端歷史月份，直接下載以前月份的檔案。")+"</div>";
+    html+='<div class="missingbox">尚無可匯出的檔案。</div>';
     el.innerHTML=html;return;
   }
   html+=local.concat(cloud).map(function(g){
@@ -2503,10 +2447,9 @@ function cloudInputGroups(){
 }
 function renderCloudInputsHtml(groups){
   if(!sbSession)return"";
-  var head='<div class="exp-group"><div class="exp-grouphead"><b>🗂 原始輸入檔（Supabase）</b></div>'+
-    '<p class="note">存檔時同步記錄的原始輸入檔：上／下期租金表、上／下期出入庫、加工單、利潤表，以及有丟的重量表／前期月結算／加工原料台帳／在途台帳。按「下載」可把該份原始檔下載回 Excel；要重跑某個月，到「⚡ 一鍵自動化」選月份按「從雲端原始檔重跑」。</p>';
+  var head='<div class="exp-group"><div class="exp-grouphead"><b>🗂 原始輸入檔（Supabase）</b></div>';
   if(!groups.length)
-    return head+'<div class="missingbox">雲端尚無原始輸入檔：跑完一鍵並確認核銷（或按「存到 Supabase」）後，本次用到的原始檔會存進來並列在這裡。</div></div>';
+    return head+'<div class="missingbox">雲端尚無原始輸入檔。</div></div>';
   return head+groups.map(function(g){
     return '<h3 class="exp-sec">'+esc(g.month)+"（"+g.rows.length+' 份）</h3>'+
       '<div class="exp-row exp-head"><span>原檔名</span><span>月份</span><span>種類／筆數</span><span></span></div>'+
@@ -3066,11 +3009,9 @@ function initExports(){
     btn.disabled=true;btn.textContent="產生 PDF 中…";
     try{
       var name=await downloadReportPdf(currentReportData);
-      $("reportPrintNote").textContent="✅ 已下載 "+name+
-        "；也可以用瀏覽器列印功能（Ctrl+P）列印這份報告。";
+      $("reportPrintNote").textContent="✅ 已下載 "+name;
     }catch(e){
-      $("reportPrintNote").textContent="❌ 報告 PDF 下載失敗："+e.message+
-        "；可改用瀏覽器列印功能（Ctrl+P）另存為 PDF。";
+      $("reportPrintNote").textContent="❌ 報告 PDF 下載失敗："+e.message;
     }finally{btn.disabled=false;btn.textContent=old}
   });
   $("btnReportClose").addEventListener("click",closeReport);
@@ -3472,15 +3413,13 @@ function sbRenderInputControls(){
   if(!sbSession){
     sel.innerHTML='<option value="">雲端原始檔：尚未登入</option>';
     btn.disabled=true;
-    if(note)note.textContent="登入 Supabase 後，這裡可選已存原始檔的月份直接重跑，不用重新丟檔。";
+    if(note)note.textContent="";
     return;
   }
   if(!months.length){
     sel.innerHTML='<option value="">雲端原始檔：尚無紀錄</option>';
     btn.disabled=true;
-    if(note)note.textContent=sbCloud.inputsLoaded?
-      "雲端尚無原始輸入檔：跑完一鍵並確認核銷存檔後，該月原始檔會存進來，之後就能選月份直接重跑。":
-      "雲端原始檔清單讀取中；若一直沒出現，請按上方「重新讀取雲端」。";
+    if(note)note.textContent=sbCloud.inputsLoaded?"":"讀取中…";
     return;
   }
   sel.innerHTML=months.map(function(m){
@@ -3489,7 +3428,7 @@ function sbRenderInputControls(){
   }).join("");
   sel.value=months.indexOf(prev)>=0?prev:months[0];
   btn.disabled=!!autoRunning;
-  if(note)note.textContent="選月份按「從雲端原始檔重跑」：讀回該月存的原始檔直接重跑一鍵，不用重新丟檔；當初沒丟的選填檔（重量表／前期月結算／台帳）仍由目前雲端帶入。重跑結果確認核銷存檔時照常先自動備份。";
+  if(note)note.textContent="";
 }
 async function sbRerunFromCloud(){
   if(!sbSession){
@@ -3692,16 +3631,12 @@ function sbRenderSnapshots(){
   var loginNote=$("sbSnapshotLoginNote");
   if(loginNote)loginNote.style.display=sbSession?"none":"block";
   var countEl=$("sbSnapshotCount");
-  if(countEl)countEl.textContent="（目前 "+sbSnapshots.length+
-    "/"+SB_SNAPSHOT_LIMIT+" 份，保留最近 "+SB_SNAPSHOT_LIMIT+
-    " 份，超過自動刪最舊）";
+  if(countEl)countEl.textContent="（"+sbSnapshots.length+"/"+SB_SNAPSHOT_LIMIT+" 份）";
   var latestBtn=$("btnSbRestoreLatest"),latestNote=$("sbLatestNote");
   var latest=sbSnapshots.length?sbSnapshots[0]:null;
   if(latestBtn)latestBtn.disabled=!latest||sbRestoring||sbSaving||sbDeleting;
   if(latestNote)latestNote.textContent=latest?
-    "最新一筆："+latest.month+"，"+fmtDateTime(latest.created_at)+
-      "（刪掉這筆後，自動改指次新那筆）":
-    "尚無備份：下次存到 Supabase 覆蓋同月份前會自動備份";
+    "最新："+latest.month+"，"+fmtDateTime(latest.created_at):"尚無備份";
   renderTable("sbSnapshots",[
     {key:"month",label:"月份"},
     {label:"備份時間",render:function(r){return esc(fmtDateTime(r.created_at))}},
@@ -3711,7 +3646,7 @@ function sbRenderSnapshots(){
       return '<button class="btn amber sm" data-sb-restore="'+esc(r.id)+'"'+dis+">恢復</button> "+
         '<button class="btn danger sm" data-sb-delete="'+esc(r.id)+'"'+dis+">刪除</button>";
     }}
-  ],sbSnapshots,"尚無備份：下次存到 Supabase 覆蓋同月份前會自動備份");
+  ],sbSnapshots,"尚無備份");
   if(typeof sbRenderInputControls==="function")sbRenderInputControls();
 }
 async function sbLoadSnapshots(){
@@ -3730,10 +3665,7 @@ function sbAskRestore(id){
   el.innerHTML='<div class="warnbox"><h4>確定恢復這份備份？</h4>'+
     '<p style="margin:0 0 8px">月份：'+esc(snap.month)+"，備份時間："+
     esc(fmtDateTime(snap.created_at))+"<br>備註："+esc(snap.note||"")+
-    "<br>恢復後，雲端 "+esc(snap.month)+
-    " 的計算紀錄、四張明細、原始輸入檔、台帳與重量表都會退回備份當下狀態"+
-    "（備份時若雲端無該月份紀錄，該月份紀錄與明細會被刪除）。"+
-    "恢復前會先自動備份目前狀態，恢復錯了還能再退回來。</p>"+
+    "<br>雲端資料將退回備份當下狀態（恢復前先備份目前狀態）。</p>"+
     '<button class="btn amber" id="btnSbRestoreYes">確定恢復</button> '+
     '<button class="btn ghost" id="btnSbRestoreNo">取消</button></div>';
   el.scrollIntoView({behavior:"smooth",block:"center"});
@@ -3746,8 +3678,7 @@ function sbAskDelete(id){
   el.innerHTML='<div class="warnbox"><h4>確定刪除這份備份？</h4>'+
     '<p style="margin:0 0 8px">月份：'+esc(snap.month)+"，備份時間："+
     esc(fmtDateTime(snap.created_at))+"<br>備註："+esc(snap.note||"")+
-    "<br>刪除後這份備份就不能再恢復；目前雲端正式資料不受影響。"+
-    "若刪的是最新一筆，「恢復最新一筆備份」會自動改指次新那筆。</p>"+
+    "<br>刪除後不能再恢復；雲端正式資料不受影響。</p>"+
     '<button class="btn danger" id="btnSbDeleteYes">確定刪除這份備份</button> '+
     '<button class="btn ghost" id="btnSbDeleteNo">取消</button></div>';
   el.scrollIntoView({behavior:"smooth",block:"center"});
@@ -3763,11 +3694,7 @@ async function sbHandleDelete(){
     var el=$("sbDeleteConfirm");if(el)el.innerHTML="";
     var rows=await sbLoadSnapshots();
     var latest=rows.length?rows[0]:null;
-    sbRestoreMsg("✅ 已刪除備份："+snap.month+"（"+fmtDateTime(snap.created_at)+
-      "）。目前共 "+rows.length+" 份備份"+
-      (latest?"，最新一筆是 "+latest.month+"（"+fmtDateTime(latest.created_at)+
-        "），「恢復最新一筆備份」已指向它":"，目前沒有備份")+
-      "；雲端正式資料不受影響。","ok");
+    sbRestoreMsg("✅ 已刪除備份："+snap.month+"（共剩 "+rows.length+" 份）","ok");
   }catch(e){
     sbRestoreMsg("❌ 刪除備份失敗："+e.message+"（備份列表已重新讀取）","err");
     await sbLoadSnapshots().catch(function(){});
@@ -4060,24 +3987,22 @@ function sbSetSaveButtons(disabled){
 }
 async function sbHandleSave(source){
   if(!sbSession){
-    msg("sbMsg","請先登入 Supabase（頁面頂部輸入已建立帳號的 Email＋密碼；公開註冊已關閉），登入後再按「存到 Supabase」補存。","err");
+    msg("sbMsg","請先登入 Supabase 再存檔","err");
     var em=$("sbEmail");if(em)em.focus();
     window.scrollTo({top:0,behavior:"smooth"});
     return null;
   }
   if(sbSaving||sbRestoring)return null;
   sbSaving=true;sbSetSaveButtons(true);sbRenderSnapshots();
-  msg("sbMsg","存檔中：先自動備份雲端目前狀態，再寫入 Supabase…","info");
+  msg("sbMsg","存檔中…","info");
   try{
     var r=await sbSaveToCloud(source);
-    var text="✅ 已存到 Supabase："+r.month+" 計算紀錄（月結 "+r.settlement+
-      " 筆、出庫 "+r.outbound+" 筆、加工 "+r.processing+" 筆、利潤 "+r.profit+
-      " 筆）、台帳 "+r.ledger+" 筆、重量表 "+r.weights+
-      " 筆、原始輸入檔 "+r.inputs+" 份。覆蓋前已自動備份上一版"+
-      (r.backup&&r.backup.count!=null?"（備份共 "+r.backup.count+" 份，保留最近 "+
-        SB_SNAPSHOT_LIMIT+" 份）":"")+
-      (r.backup&&r.backup.pruned?"，已自動刪最舊 "+r.backup.pruned+" 份":"")+
-      "，重作不對可在「備份與恢復」退回。"+
+    var text="✅ 已存到 Supabase："+r.month+"（月結 "+r.settlement+
+      "・出庫 "+r.outbound+"・加工 "+r.processing+"・利潤 "+r.profit+
+      "・台帳 "+r.ledger+"・重量表 "+r.weights+
+      "・原始檔 "+r.inputs+" 份）"+
+      (r.backup&&r.backup.count!=null?"・備份共 "+r.backup.count+" 份":"")+
+      (r.backup&&r.backup.pruned?"・已刪最舊 "+r.backup.pruned+" 份":"")+
       (r.backup&&r.backup.pruneError?"⚠️ 舊備份清理失敗："+r.backup.pruneError:"");
     /* 更新少丟檔案版雲端快取：下個月可直接由雲端帶入 */
     sbCloud.loaded=true;
@@ -4162,8 +4087,8 @@ function sbLedgerSame(a,b){
 function sbRenderLedgerPrompt(cloudCount,localCount){
   var el=$("sbLedgerPrompt");if(!el)return;
   el.innerHTML='<div class="warnbox"><h4>台帳要用哪一份？</h4>'+
-    '<p style="margin:0 0 8px">雲端台帳 '+cloudCount+' 筆，本機台帳 '+localCount+
-    ' 筆，兩邊內容不同。以雲端取代後本機台帳會被覆蓋（建議先匯出 JSON 備份）。</p>'+
+    '<p style="margin:0 0 8px">雲端 '+cloudCount+' 筆，本機 '+localCount+
+    ' 筆，內容不同。以雲端取代會覆蓋本機台帳。</p>'+
     '<button class="btn amber" id="btnSbLedgerCloud">以雲端台帳取代本機</button> '+
     '<button class="btn ghost" id="btnSbLedgerLocal">保留本機台帳</button></div>';
   $("btnSbLedgerCloud").addEventListener("click",function(){
@@ -4171,8 +4096,7 @@ function sbRenderLedgerPrompt(cloudCount,localCount){
       S.ledger=sbPendingLedger;sbPendingLedger=null;
       sbCloud.ledgerApplied=true;sbCloud.ledgerConflict=false;
       saveState();renderAll();
-      msg("sbMsg","✅ 台帳已以雲端為準載入（"+S.ledger.length+
-        " 筆），一鍵台帳可由雲端帶入不用丟檔。","ok");
+      msg("sbMsg","✅ 台帳已用雲端（"+S.ledger.length+" 筆）","ok");
     }
     el.innerHTML="";
   });
@@ -4180,8 +4104,7 @@ function sbRenderLedgerPrompt(cloudCount,localCount){
     sbPendingLedger=null;el.innerHTML="";
     sbCloud.ledgerApplied=false;sbCloud.ledgerConflict=true;
     renderAuto();
-    msg("sbMsg","已保留本機台帳（"+S.ledger.length+
-      " 筆）。一鍵台帳維持丟檔（或按「存到 Supabase」把本機台帳寫回雲端後即可雲端帶入）。","info");
+    msg("sbMsg","已保留本機台帳（"+S.ledger.length+" 筆）","info");
   });
 }
 async function sbLoadHistory(){
@@ -4204,7 +4127,7 @@ async function sbLoadHistory(){
     {label:"應扣租金",num:true,render:function(r){return fmtMoney(r.profit_rent_total)}},
     {label:"利潤已比對",num:true,render:function(r){return fmtN(r.profit_matched)+" 筆"}},
     {label:"利潤未比對",num:true,render:function(r){return fmtN(r.profit_unmatched)+" 筆"}}
-  ],rows||[],"雲端尚無計算紀錄：跑完一鍵並確認核銷後會自動存進來");
+  ],rows||[],"雲端尚無計算紀錄");
   renderExports();
   return rows||[];
 }
@@ -4219,57 +4142,51 @@ async function sbLoadCloud(){
       S.weights=sbApplyCloudWeights(weightRows);
       sbCloud.weightsCount=weightRows.length;
       sbCloud.weightsMap=Object.assign({},S.weights);
-      notes.push("重量表 "+weightRows.length+" 筆已載入（一鍵不用丟重量表）");
+      notes.push("重量表 "+weightRows.length+" 筆");
     }else{
-      notes.push("雲端尚無重量表，保留本機 "+Object.keys(S.weights).length+" 筆");
+      notes.push("重量表 0 筆（本機 "+Object.keys(S.weights).length+" 筆）");
     }
     var ledgerRows=await sbSelectAll("rent_ledger","select=*&order=out_date.asc.nullslast");
     var cloudLedger=sbCloudLedgerToLocal(ledgerRows);
     sbCloud.ledger=JSON.parse(JSON.stringify(cloudLedger));
     if(!cloudLedger.length){
-      notes.push("雲端尚無台帳，保留本機 "+S.ledger.length+" 筆");
+      notes.push("台帳 0 筆（本機 "+S.ledger.length+" 筆）");
     }else if(!S.ledger.length||sbLedgerSame(S.ledger,cloudLedger)){
       S.ledger=cloudLedger;
       sbCloud.ledgerApplied=true;
-      notes.push("台帳 "+cloudLedger.length+" 筆已以雲端為準載入（一鍵不用丟台帳）");
+      notes.push("台帳 "+cloudLedger.length+" 筆");
     }else{
       sbPendingLedger=cloudLedger;
       sbCloud.ledgerApplied=false;sbCloud.ledgerConflict=true;
       sbRenderLedgerPrompt(cloudLedger.length,S.ledger.length);
-      notes.push("雲端台帳 "+cloudLedger.length+" 筆、本機 "+S.ledger.length+
-        " 筆，內容不同，請在下方選擇要用哪一份（選以雲端為準後一鍵台帳不用丟檔）");
+      notes.push("⚠️ 台帳雲端 "+cloudLedger.length+"／本機 "+S.ledger.length+
+        " 筆不同，請在下方選擇");
     }
     var hist=await sbLoadHistory();
-    notes.push("歷史紀錄 "+hist.length+" 個月份"+
-      (hist.length?"（最新 "+hist[0].month+"，下個月前期月結算可由雲端帶入）":""));
+    notes.push(hist.length?"歷史 "+hist[0].month:"歷史 0 個月");
     try{
       var inputMeta=await sbLoadInputMeta();
       var inputMonths={};
       inputMeta.forEach(function(r){inputMonths[r.month]=1});
-      notes.push("原始輸入檔 "+inputMeta.length+" 份（"+
-        Object.keys(inputMonths).length+
-        " 個月份，可在匯出分頁下載或在一鍵區選月份重跑）");
+      notes.push("原始檔 "+inputMeta.length+" 份");
     }catch(e3){
       notes.push("⚠️ 原始輸入檔清單讀取失敗："+e3.message);
     }
     try{
       var snaps=await sbLoadSnapshots();
-      notes.push("備份 "+snaps.length+" 份（保留最近 "+SB_SNAPSHOT_LIMIT+
-        " 份，重作不對可在「備份與恢復」退回上一版）");
+      notes.push("備份 "+snaps.length+" 份");
     }catch(e2){
-      notes.push("⚠️ 備份列表讀取失敗："+e2.message+
-        "（存檔前備份若失敗會擋下存檔，不會默默覆蓋）");
+      notes.push("⚠️ 備份列表讀取失敗："+e2.message);
     }
     sbCloud.loaded=true;
     saveState();renderAll();
     sbEnsurePriorCache($("autoMonth").value);
-    msg("sbMsg","☁️ "+notes.join("；")+"。","ok");
+    msg("sbMsg","☁️ "+notes.join("・"),"ok");
   }catch(e){
     sbResetCloudCache();
     await sbLoadSnapshots().catch(function(){});
     renderAuto();
-    msg("sbMsg","❌ 讀取雲端失敗："+e.message+
-      "（雲端帶入暫停用，一鍵維持丟齊檔案；修正後按「重新讀取雲端」）","err");
+    msg("sbMsg","❌ 讀取雲端失敗："+e.message,"err");
   }
 }
 /* ---- 登入 / 登出（公開註冊已關閉，帳號由管理員建立） ---- */
@@ -4279,9 +4196,8 @@ function sbRenderPanel(){
   if(form)form.style.display=loggedIn?"none":"flex";
   if(box)box.style.display=loggedIn?"flex":"none";
   if(status)status.textContent=loggedIn?
-    "已登入"+(sbSession.user&&sbSession.user.email?"："+sbSession.user.email:"")+
-      "（確認核銷後自動存檔，台帳／重量表以雲端為準；雲端有資料時一鍵只需丟 6 份）":
-    "未登入（本機模式：計算照常，紀錄只存這台裝置；一鍵需丟齊 10 份）";
+    "已登入"+(sbSession.user&&sbSession.user.email?"："+sbSession.user.email:""):
+    "未登入（本機模式）";
   var ue=$("sbUserEmail");
   if(ue)ue.textContent=loggedIn&&sbSession.user?sbSession.user.email:"";
   if(!loggedIn){
@@ -4307,11 +4223,11 @@ async function sbHandleLogin(){
     if(!sbStoreSession(data))throw new Error("登入回應沒有 session，請重試");
     $("sbPassword").value="";
     sbRenderPanel();
-    msg("sbMsg","✅ 登入成功，正在讀取雲端台帳、重量表與歷史紀錄…","ok");
+    msg("sbMsg","✅ 登入成功，讀取雲端中…","ok");
     await sbLoadCloud();
   }catch(e){
     var t=e.message;
-    if(/invalid login/i.test(t))t="Email 或密碼不正確（公開註冊已關閉，請用已建立的帳號登入）";
+    if(/invalid login/i.test(t))t="Email 或密碼不正確";
     else if(/email not confirmed/i.test(t))
       t="信箱尚未確認：請先到信箱點 Supabase 確認信，再回來登入";
     msg("sbMsg","❌ 登入失敗："+t,"err");
@@ -4323,7 +4239,7 @@ async function sbHandleLogout(){
       headers:{"apikey":SB_KEY,"Authorization":"Bearer "+sbSession.access_token}});
   }catch(e){}
   sbClearSession();sbRenderPanel();
-  msg("sbMsg","已登出。本機資料保留，工具照常可算；雲端紀錄不會被刪。","info");
+  msg("sbMsg","已登出","info");
 }
 function sbInit(){
   sbLoadSession();
@@ -4411,7 +4327,7 @@ function renderStats(){
     ["利潤已核銷",Object.keys(S.profitRuns).length+" 份"]
   ].map(function(c){return '<div class="stat"><b>'+esc(c[1])+"</b><small>"+esc(c[0])+"</small></div>"}).join("");
   $("sampleBanner").className="banner"+(S.sample?" on":"");
-  $("weightNote").textContent=Object.keys(S.weights).length?"重量表已記住 "+Object.keys(S.weights).length+" 個鍵值，可免傳":"尚未匯入重量表";
+  $("weightNote").textContent=Object.keys(S.weights).length?"重量表 "+Object.keys(S.weights).length+" 個鍵值":"尚未匯入重量表";
 }
 function outboundCols(editable){
   var cols=[
@@ -4457,7 +4373,7 @@ function renderStep1(){
   $("periodList").innerHTML=keys.length?'<div class="sumcards">'+keys.map(function(k){
     var p=S.periods[k];
     return '<button class="btn ghost sm" data-period-key="'+esc(k)+'">'+esc(p.month+" "+p.period)+"（"+p.rows.length+" 品項／出庫 "+p.outbound.length+" 筆）</button>";
-  }).join("")+"</div>":'<p class="note">尚未計算任何一期。先上傳三份表按「計算並儲存這一期」，或載入範例試算看流程。</p>';
+  }).join("")+"</div>":'<p class="note">尚未計算任何一期。</p>';
   var k=currentPeriodKey();
   if(!k){$("s1Summary").innerHTML="";$("s1Warnings").innerHTML="";renderTable("s1Table",[],[],"尚無租金明細");renderTable("s1OutTable",[],[],"尚無出庫記錄");return}
   var p=S.periods[k];
@@ -4495,7 +4411,7 @@ function currentSettlement(){
 }
 function renderStep2(){
   var st=currentSettlement();
-  if(!st){$("s2Summary").innerHTML="";$("s2Warnings").innerHTML="";renderTable("s2Table",[],[],"尚未月結：先完成第 1 步上期＋下期，再按「月結並回填出庫單價」");return}
+  if(!st){$("s2Summary").innerHTML="";$("s2Warnings").innerHTML="";renderTable("s2Table",[],[],"尚未月結");return}
   sumCards("s2Summary",[
     ["結算月份",st.month],["品項",st.rows.length+" 筆"],
     ["前期結餘",fmtMoney(st.rows.reduce(function(s,r){return s+r.prior},0))],
@@ -4553,7 +4469,7 @@ function renderStep3(){
     return(!mo||o.month===mo)&&(!cat||o.category===cat)&&
       (!q||normKey(o.product+o.batch+o.project+o.note+o.partner).indexOf(q)>=0);
   });
-  renderTable("s3Table",outboundCols(true),rows,"尚無出庫記錄：先完成第 1 步");
+  renderTable("s3Table",outboundCols(true),rows,"尚無出庫記錄");
 }
 function renderStep4(){
   var rows=S.processing;
@@ -4608,7 +4524,7 @@ function renderStep5(){
     {label:"狀態",render:function(l){return statusTag(ledgerStatus(l))}},
     {label:"備註",key:"note"},
     {label:"操作",render:function(l){return '<button class="btn danger sm" data-ledger-del="'+esc(l.id)+'">刪除</button>'}}
-  ],filtered,"台帳尚無資料：可由第 3 步送入、第 4 步轉入，或匯入既有台帳");
+  ],filtered,"台帳尚無資料");
 }
 function renderStep6(){
   var pv=S.profitPreview;
@@ -4770,7 +4686,7 @@ function init(){
     }else if(currentStep===8){
       renderLocalBackup();sbRenderSnapshots();
       if(sbSession)sbLoadSnapshots().catch(function(e){
-        msg("backupMsg","❌ 讀取雲端備份列表失敗："+e.message+"（請確認網路後再切換一次分頁，或按上方「重新讀取雲端」）","err");
+        msg("backupMsg","❌ 讀取雲端備份列表失敗："+e.message,"err");
       });
       $("stepNav").scrollIntoView({behavior:"smooth",block:"start"});
     }else window.scrollTo({top:0,behavior:"smooth"});
@@ -4943,7 +4859,7 @@ function init(){
     loadSample();
     $("m1Month").value="2026-12";$("m2Month").value="2026-12";$("m6Month").value="2026-12";
     $("m1Period").value="上期";syncPeriodDates();currentStep=1;renderAll();
-    msg("s1Msg","範例資料已載入（範例劍旗／石喬／細油）：六步都已跑過一遍，可依序點 1→6 查看；第 6 步是預覽狀態，可按確認核銷試扣台帳。正式使用前請清除全部資料","info");
+    msg("s1Msg","範例資料已載入（非正式帳）","info");
   });
   $("btnBackupOut").addEventListener("click",function(){
     var blob=new Blob([JSON.stringify(S,null,2)],{type:"application/json"});
@@ -4972,13 +4888,12 @@ function init(){
     backupLocalState("清除全部資料前",localCurrentMonth());
     S=defaultState();uploadedFiles={};autoFiles=[];autoRun=null;clearArmed=false;this.textContent="清除全部資料";
     saveState();renderAll();renderLocalBackup();
-    alert2("已清除全部資料（清除前狀態已存為本機上一版備份，可按「恢復本機上一版」退回）");
+    alert2("已清除全部資料");
   });
   $("btnLocalBackupNow").addEventListener("click",function(){
     var r=backupLocalState("手動備份本機目前狀態",localCurrentMonth());
     $("saveNote").textContent=r.ok?
-      "✅ 已備份本機目前狀態"+(r.record&&r.record.month?"（"+r.record.month+"）":"")+
-        "，之後重作算錯可按「恢復本機上一版」退回":
+      "✅ 已備份本機目前狀態"+(r.record&&r.record.month?"（"+r.record.month+"）":""):
       "⚠️ "+(r.error||"本機備份未完成");
     msg("backupMsg",$("saveNote").textContent,r.ok?"ok":"err");
   });
@@ -4987,7 +4902,7 @@ function init(){
     $("localRestoreConfirm").innerHTML='<div class="warnbox"><h4>確定恢復本機上一版？</h4>'+
       '<p style="margin:0 0 8px">備份時間：'+esc(fmtDateTime(rec.savedAt))+
       (rec.month?"，月份："+esc(rec.month):"")+"，備註："+esc(rec.reason||"覆蓋前自動備份")+
-      "。恢復後本機資料會退回備份當下狀態；目前狀態會先存成新的本機備份，恢復錯了再按一次「恢復本機上一版」就能退回來。雲端資料不受影響。</p>"+
+      "。本機資料將退回備份當下狀態（目前狀態先存成新備份）。</p>"+
       '<button class="btn amber" id="btnLocalRestoreYes">確定恢復本機上一版</button> '+
       '<button class="btn ghost" id="btnLocalRestoreNo">取消</button></div>';
     $("localRestoreConfirm").scrollIntoView({behavior:"smooth",block:"center"});
@@ -4997,7 +4912,7 @@ function init(){
     $("localRestoreConfirm").innerHTML='<div class="warnbox"><h4>確定刪除本機上一版備份？</h4>'+
       '<p style="margin:0 0 8px">備份時間：'+esc(fmtDateTime(rec.savedAt))+
       (rec.month?"，月份："+esc(rec.month):"")+"，備註："+esc(rec.reason||"覆蓋前自動備份")+
-      "。刪除後就不能再用「恢復本機上一版」退回這份；目前本機資料與雲端資料都不受影響。下次重作／核銷／匯入／清除前會再自動備份新的上一版。</p>"+
+      "。刪除後不能再恢復這份。</p>"+
       '<button class="btn danger" id="btnLocalDeleteYes">確定刪除本機備份</button> '+
       '<button class="btn ghost" id="btnLocalDeleteNo">取消</button></div>';
     $("localRestoreConfirm").scrollIntoView({behavior:"smooth",block:"center"});
@@ -5009,7 +4924,7 @@ function init(){
       try{localStorage.removeItem(LS_BACKUP_KEY)}catch(err){}
       $("localRestoreConfirm").innerHTML="";
       renderLocalBackup();
-      $("saveNote").textContent="✅ 已刪除本機上一版備份（目前本機與雲端資料不受影響）";
+      $("saveNote").textContent="✅ 已刪除本機上一版備份";
       msg("backupMsg",$("saveNote").textContent,"ok");
       return;
     }
@@ -5019,7 +4934,7 @@ function init(){
       $("localRestoreConfirm").innerHTML="";
       $("saveNote").textContent="✅ 已恢復本機上一版備份（"+fmtDateTime(r.savedAt)+
         (r.month?"，"+r.month:"")+"）"+
-        (r.swap&&r.swap.ok?"；恢復前狀態已存為新的本機備份，可再按「恢復本機上一版」退回":
+        (r.swap&&r.swap.ok?"":
           r.swap&&!r.swap.skipped?"；⚠️ 恢復前狀態備份失敗（"+r.swap.error+"）":"");
       msg("backupMsg",$("saveNote").textContent,"ok");
     }catch(err){
