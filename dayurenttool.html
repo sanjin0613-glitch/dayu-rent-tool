@@ -64,19 +64,37 @@ li.done .step-label{color:var(--ok)}
 #previewBar .pv-sum{font-size:13.5px;margin:4px 0 8px;white-space:pre-wrap}
 #previewBar .pv-actions{display:flex;flex-wrap:wrap;gap:8px}
 #previewBar .pv-actions .btn{flex:1 1 150px}
-/* Excel 下載前預覽 */
-#excelOverlay,#lastOverlay{display:none;position:fixed;inset:0;z-index:70;background:rgba(10,25,35,.55);overflow:auto;padding:18px 12px}
-#excelOverlay.on,#lastOverlay.on{display:block}
+/* 全螢幕預覽頁（最後一次紀錄／匯出檔案／報告／試算）：跳分頁佔滿畫面，不用小彈窗 */
+#excelOverlay,#lastOverlay,#reportOverlay,#calcOverlay{display:none;position:fixed;inset:0;height:100dvh;overflow:auto;overscroll-behavior:contain;background:var(--bg);padding:0}
+#excelOverlay{z-index:80}
+#lastOverlay,#reportOverlay{z-index:70}
+#calcOverlay{z-index:60}
+#excelOverlay.on,#lastOverlay.on,#reportOverlay.on,#calcOverlay.on{display:block}
+.pv-topbar{position:sticky;top:0;z-index:6;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--panel);border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top,0px)) 14px 8px}
+.pv-topbar .pv-top-title{flex:1 1 140px;min-width:0;font-weight:800;color:var(--brand2);font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv-topbar .btn{flex:0 0 auto}
 #lastSheet .stats{margin:10px 0 4px}
 #lastSheet .stat b{font-size:17px;word-break:break-all}
-.xl-sheet{max-width:980px;margin:0 auto;background:var(--panel);color:var(--ink);border-radius:12px;padding:16px 18px 18px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
-.xl-sheet h2{margin:0 0 2px;font-size:17px;color:var(--brand2);word-break:break-all}
+.xl-sheet{width:100%;min-height:calc(100dvh - 57px);background:var(--panel);color:var(--ink);padding:14px 16px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.xl-sheet h2{margin:0 0 2px;font-size:19px;color:var(--brand2);word-break:break-all}
 .xl-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
 .xl-tabs button{border:1.5px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;padding:3px 12px;font-weight:800;font-size:13px;min-height:34px;max-width:100%;word-break:break-all}
 .xl-tabs button.on{background:var(--brand);border-color:var(--brand);color:#fff}
-.xl-tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:52vh;margin:8px 0}
+.xl-tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:calc(100dvh - 190px);margin:8px 0}
+.xl-tablewrap table,#calcOverlay table{width:max-content;min-width:100%}
+.xl-tablewrap th,.xl-tablewrap td,#calcOverlay th,#calcOverlay td{white-space:nowrap}
 .xl-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .xl-actions .btn{flex:1 1 160px}
+#calcBody{background:var(--panel);min-height:calc(100dvh - 57px);padding:14px 16px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#calcBody section.step{display:block;border:none;border-radius:0;padding:0;background:transparent}
+#calcOverlay .tblwrap{max-height:calc(100dvh - 230px)}
+.calc-head{border:2px solid var(--accent);background:var(--soft2);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.calc-head .pv-title{font-weight:800;color:var(--warn);font-size:15.5px}
+.calc-head .pv-sum{font-size:13.5px;margin:4px 0 0;white-space:pre-wrap}
+@media (min-width:900px){
+  .pv-topbar{padding-left:28px;padding-right:28px}
+  .xl-sheet,#calcBody{padding:18px 28px calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+}
 section.step{display:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
 section.step.on{display:block}
 section.step h2{margin:0 0 4px;font-size:19px;color:var(--brand2)}
@@ -167,11 +185,11 @@ ol.progress li.err small{color:inherit}
   .exp-desc{grid-area:desc}.exp-row .btn{grid-area:btn}
 }
 /* 報告 PDF（列印預覽） */
-#reportOverlay{display:none;position:fixed;inset:0;z-index:60;background:rgba(10,25,35,.55);overflow:auto;padding:18px 12px}
-#reportOverlay.on{display:block}
-.report-sheet{max-width:820px;margin:0 auto;background:#fff;color:#16232e;border-radius:10px;padding:28px 30px 34px;box-shadow:0 12px 40px rgba(0,0,0,.35);-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.report-actions{max-width:820px;margin:0 auto 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.report-actions .note{color:#fff}
+.report-sheet{width:100%;min-height:calc(100dvh - 57px);background:#fff;color:#16232e;padding:22px 18px calc(30px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@media (min-width:900px){.report-sheet{padding:28px 36px calc(36px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}}
+.r-tablewrap{overflow:auto;margin:8px 0}
+.r-tablewrap table{width:max-content;min-width:100%}
+.r-tablewrap th,.r-tablewrap td{white-space:nowrap}
 .report-sheet h1{margin:0;font-size:24px;color:#0b3d4a}
 .report-sheet .rsub{color:#5b6b78;margin:4px 0 16px;font-size:13.5px}
 .report-sheet h2{font-size:16px;color:#0e5a6d;border-bottom:2px solid #0e5a6d;padding-bottom:4px;margin:20px 0 8px}
@@ -188,9 +206,10 @@ ol.progress li.err small{color:inherit}
 @media print{
   @page{size:A4;margin:14mm}
   body>*:not(#reportOverlay){display:none!important}
-  #reportOverlay{display:block!important;position:static;overflow:visible;background:none;padding:0}
+  #reportOverlay{display:block!important;position:static;height:auto;overflow:visible;background:none;padding:0}
   .report-actions{display:none!important}
-  .report-sheet{box-shadow:none;border-radius:0;max-width:none;padding:0}
+  .r-tablewrap{overflow:visible}
+  .report-sheet{padding:0;min-height:0}
 }
 </style>
 </head>
@@ -444,16 +463,38 @@ ol.progress li.err small{color:inherit}
     <div id="exportList"></div>
   </section>
 </div>
-<div id="excelOverlay" role="dialog" aria-label="Excel 下載前預覽">
+<div id="excelOverlay" role="dialog" aria-modal="true" aria-label="Excel 下載前預覽">
+  <div class="pv-topbar">
+    <button class="btn ghost" id="btnXlBack">← 返回</button>
+    <span class="pv-top-title" id="xlTopTitle">下載前預覽</span>
+    <button class="btn amber" id="btnXlDownloadTop">⬇ 確認下載</button>
+  </div>
   <div class="xl-sheet" id="excelSheet"></div>
 </div>
-<div id="lastOverlay" role="dialog" aria-label="預覽最後一次紀錄">
+<div id="lastOverlay" role="dialog" aria-modal="true" aria-label="預覽最後一次紀錄">
+  <div class="pv-topbar">
+    <button class="btn ghost" id="btnLastBack">← 返回</button>
+    <span class="pv-top-title">最後一次紀錄預覽</span>
+  </div>
   <div class="xl-sheet" id="lastSheet"></div>
 </div>
-<div id="reportOverlay" role="dialog" aria-label="報告 PDF 預覽">
-  <div class="report-actions">
+<div id="calcOverlay" role="dialog" aria-modal="true" aria-label="試算預覽">
+  <div class="pv-topbar">
+    <button class="btn ghost" id="btnCalcBack">← 返回</button>
+    <span class="pv-top-title" id="calcTopTitle">試算預覽</span>
+    <button class="btn amber" id="btnCalcConfirm">✅ 確認寫入</button>
+    <button class="btn ghost" id="btnCalcCancel">↩ 取消／重算</button>
+  </div>
+  <div id="calcBody">
+    <div class="calc-head" id="calcHead"></div>
+    <div id="calcSlot"></div>
+  </div>
+</div>
+<div id="reportOverlay" role="dialog" aria-modal="true" aria-label="報告 PDF 預覽">
+  <div class="pv-topbar report-actions">
+    <button class="btn ghost" id="btnReportClose">← 返回</button>
+    <span class="pv-top-title" id="reportTopTitle">報告預覽</span>
     <button class="btn amber" id="btnReportPrint">⬇ 下載報告 PDF</button>
-    <button class="btn ghost" id="btnReportClose">關閉報告</button>
     <span class="note" id="reportPrintNote"></span>
   </div>
   <div class="report-sheet" id="reportSheet"></div>
@@ -732,6 +773,11 @@ function doExportExcel(filename,sheets){
   }).catch(function(){fallback()});
 }
 function alert2(t){var el=$("saveNote");el.textContent="⚠️ "+t}
+/* 全螢幕預覽頁開啟時鎖住底層捲動，關閉後回到原本位置 */
+function syncBodyScroll(){
+  var open=document.querySelector("#excelOverlay.on,#lastOverlay.on,#reportOverlay.on,#calcOverlay.on");
+  document.body.style.overflow=open?"hidden":"";
+}
 /* ---- Excel 下載前預覽：先表格預覽，確認才下載 ---- */
 var xlPreview={packs:[],fileIdx:0,sheetIdx:0,note:""};
 function exportExcel(filename,sheets){openExcelPreview([{name:filename,sheets:sheets}])}
@@ -739,9 +785,9 @@ function openExcelPreview(packs,note){
   xlPreview={packs:(packs||[]).filter(Boolean),fileIdx:0,sheetIdx:0,note:note||""};
   if(!xlPreview.packs.length)return;
   renderExcelPreview();
-  $("excelOverlay").classList.add("on");$("excelOverlay").scrollTop=0;
+  $("excelOverlay").classList.add("on");$("excelOverlay").scrollTop=0;syncBodyScroll();
 }
-function closeExcelPreview(){$("excelOverlay").classList.remove("on");xlPreview.packs=[]}
+function closeExcelPreview(){$("excelOverlay").classList.remove("on");xlPreview.packs=[];syncBodyScroll()}
 function renderExcelPreview(){
   var packs=xlPreview.packs;if(!packs.length)return;
   var pack=packs[xlPreview.fileIdx],sh=pack.sheets[xlPreview.sheetIdx]||pack.sheets[0];
@@ -766,11 +812,15 @@ function renderExcelPreview(){
           esc(isNum?fmtN(v,Math.abs(v)<10&&v%1!==0?5:2):(v==null?"":v))+"</td>"}).join("")+"</tr>"}).join("")
       :'<tr><td colspan="'+Math.max(1,sh.headers.length)+'" class="empty">無資料列</td></tr>')+
     "</tbody></table></div>";
-  if(previewTxn)html+='<p class="note">⚠️ 試算預覽尚未確認寫入，先按上方預覽列「確認寫入」才能下載。</p>';
+  if(previewTxn)html+='<p class="note">⚠️ 試算預覽尚未確認寫入，先回試算預覽頁按「確認寫入」才能下載。</p>';
   html+='<div class="xl-actions"><button class="btn amber" id="btnXlDownload"'+(previewTxn?" disabled":"")+">⬇ 確認下載"+
     (packs.length>1?"全部 "+packs.length+" 份":"")+'</button>'+
     '<button class="btn ghost" id="btnXlCancel">取消</button></div>';
   $("excelSheet").innerHTML=html;
+  $("xlTopTitle").textContent="👀 下載前預覽："+pack.name;
+  var topDl=$("btnXlDownloadTop");
+  topDl.disabled=!!previewTxn;
+  topDl.textContent="⬇ 確認下載"+(packs.length>1?"全部 "+packs.length+" 份":"");
 }
 async function confirmExcelDownload(){
   var packs=xlPreview.packs.slice();closeExcelPreview();
@@ -2928,19 +2978,19 @@ function showReport(data){
     '<div class="report-kpis">'+kpis.map(function(k){
       return '<div class="report-kpi"><b>'+esc(k[1])+"</b><small>"+
         esc(k[0])+"</small></div>"}).join("")+"</div>"+
-    "<h2>本月彙總</h2><table><tbody>"+
+    "<h2>本月彙總</h2><div class='r-tablewrap'><table><tbody>"+
       summaryRows.map(function(r){
         return "<tr><th>"+esc(r[0])+"</th><td>"+esc(r[1])+"</td></tr>"}).join("")+
-    "</tbody></table>"+
+    "</tbody></table></div>"+
     "<h2>專案彙總（應扣租金）</h2>"+
     (data.projects.length?
-      "<table><thead><tr><th>專案</th><th class='num'>明細筆數</th>"+
+      "<div class='r-tablewrap'><table><thead><tr><th>專案</th><th class='num'>明細筆數</th>"+
       "<th class='num'>應扣租金</th><th class='num'>未完全比對</th></tr></thead><tbody>"+
       data.projects.map(function(p){
         return "<tr><td>"+esc(p.project)+"</td><td class='num'>"+p.count+
           "</td><td class='num'>"+fmtMoney(p.cost)+"</td><td class='num'>"+
           p.unmatched+"</td></tr>"}).join("")+
-      "</tbody></table>":
+      "</tbody></table></div>":
       "<p>本月無專案彙總資料。</p>")+
     "<h2>警告／異常（"+data.warnings.length+"）</h2>"+
     (data.warnings.length?
@@ -2953,11 +3003,12 @@ function showReport(data){
       "）；加工帳、台帳與異常清單可在「📥 匯出檔案」區塊另外下載。</p>";
   reportPrevTitle=document.title;
   document.title=data.month+"報告";
+  $("reportTopTitle").textContent="報告預覽｜"+data.month;
   $("reportOverlay").classList.add("on");
-  $("reportOverlay").scrollTop=0;
+  $("reportOverlay").scrollTop=0;syncBodyScroll();
 }
 function closeReport(){
-  $("reportOverlay").classList.remove("on");
+  $("reportOverlay").classList.remove("on");syncBodyScroll();
   if(reportPrevTitle)document.title=reportPrevTitle;
 }
 async function handleExportAction(source,month,type,btn){
@@ -3097,7 +3148,7 @@ function initAuto(){
     autoFiles=[];autoRun=null;clearMsg("autoMsg");renderAuto();
   });
   $("btnAutoApply").addEventListener("click",function(){
-    if(previewTxn){msg("autoMsg","👀 試算預覽尚未確認，請先按上方預覽列「確認寫入」再核銷。","err");return}
+    if(previewTxn){msg("autoMsg","👀 試算預覽尚未確認，請先在預覽頁上方按「確認寫入」再核銷。","err");return}
     var pv=S.profitPreview;
     if(!pv||pv.applied||S.profitRuns[pv.fingerprint]){msg("autoMsg","這份利潤表已核銷過，不重複扣台帳","err");return}
     var localBackup=backupLocalState("確認核銷 "+pv.month+" 前",pv.month);
@@ -4036,7 +4087,7 @@ function sbSetSaveButtons(disabled){
 }
 async function sbHandleSave(source){
   if(previewTxn){
-    msg("sbMsg","👀 試算預覽尚未確認，未存雲端。請先按預覽列「確認寫入」或「取消／重算」。","err");
+    msg("sbMsg","👀 試算預覽尚未確認，未存雲端。請先在預覽頁上方按「確認寫入」或「取消／重算」。","err");
     var pb=$("previewBar");if(pb)pb.scrollIntoView({behavior:"smooth",block:"center"});
     return null;
   }
@@ -4507,15 +4558,14 @@ function showLastMessage(text){
   $("lastSheet").innerHTML="<h2>👀 最後一次紀錄預覽</h2>"+
     '<p class="note">'+esc(text)+"</p>"+
     '<div class="xl-actions"><button class="btn ghost" id="btnLastClose">關閉預覽</button></div>';
-  $("lastOverlay").classList.add("on");$("lastOverlay").scrollTop=0;
+  $("lastOverlay").classList.add("on");$("lastOverlay").scrollTop=0;syncBodyScroll();
 }
-function closeLastPreview(){$("lastOverlay").classList.remove("on");lastPreview.data=null}
+function closeLastPreview(){$("lastOverlay").classList.remove("on");lastPreview.data=null;syncBodyScroll()}
 async function openLastPreview(){
   if(lastPreview.loading)return;
   if(previewTxn){
-    alert2("試算預覽尚未確認，請先按上方預覽列「確認寫入」或「取消／重算」，再預覽最後一次紀錄");
-    var pb=$("previewBar");
-    if(pb)pb.scrollIntoView({behavior:"smooth",block:"center"});
+    alert2("試算預覽尚未確認，請先在預覽頁上方按「確認寫入」或「取消／重算」，再預覽最後一次紀錄");
+    openCalcPreviewPage();
     return;
   }
   var btn=$("btnLastPreview"),oldText=btn.textContent;
@@ -4530,7 +4580,7 @@ async function openLastPreview(){
     }
     lastPreview.data=data;lastPreview.tab="settlement";
     renderLastPreview();
-    $("lastOverlay").classList.add("on");$("lastOverlay").scrollTop=0;
+    $("lastOverlay").classList.add("on");$("lastOverlay").scrollTop=0;syncBodyScroll();
   }catch(e){
     showLastMessage("❌ 讀取失敗："+e.message+"。目前資料未被改變。");
   }finally{
@@ -4841,6 +4891,41 @@ function previewSummaryText(){
     (S.profitPreview.applied?"（已核銷）":"（未扣台帳）"));
   return parts.join("・");
 }
+/* 試算預覽全螢幕頁：把目前步驟區塊搬進預覽頁看明細，返回／確認／取消後搬回原位 */
+var calcPage={section:null,placeholder:null,scrollY:0};
+function openCalcPreviewPage(){
+  if(!previewTxn||!previewTxn.ready)return;
+  var ov=$("calcOverlay");
+  if(!ov.classList.contains("on")){
+    var sec=$("step"+previewTxn.step);
+    calcPage.scrollY=window.scrollY||0;
+    if(sec&&sec.parentNode!==$("calcSlot")){
+      var ph=document.createElement("div");
+      ph.style.display="none";ph.id="calcPlaceholder";
+      sec.parentNode.insertBefore(ph,sec);
+      calcPage.section=sec;calcPage.placeholder=ph;
+      $("calcSlot").appendChild(sec);
+    }
+    ov.classList.add("on");ov.scrollTop=0;syncBodyScroll();
+  }
+  $("calcTopTitle").textContent="👀 預覽："+previewTxn.label+"（尚未寫入）";
+  $("calcHead").innerHTML='<div class="pv-title">👀 預覽：'+esc(previewTxn.label)+"（尚未寫入）</div>"+
+    '<div class="pv-sum">'+esc(previewTxn.detail||"")+(previewTxn.detail?"\n":"")+
+    esc(previewSummaryText())+
+    "\n明細表可捲動查看（欄位完整顯示、可左右捲動）；按上方「確認寫入」才寫入本機，之後才能扣台帳／存雲端。按「← 返回」可先回原頁面，預覽不會消失，原頁面上方預覽列也能確認或取消。</div>";
+}
+function closeCalcPreviewPage(restoreScroll){
+  var ov=$("calcOverlay");
+  if(!ov.classList.contains("on"))return;
+  ov.classList.remove("on");
+  if(calcPage.section&&calcPage.placeholder&&calcPage.placeholder.parentNode){
+    calcPage.placeholder.parentNode.insertBefore(calcPage.section,calcPage.placeholder);
+    calcPage.placeholder.remove();
+  }
+  calcPage.section=null;calcPage.placeholder=null;
+  syncBodyScroll();
+  if(restoreScroll!==false)window.scrollTo(0,calcPage.scrollY||0);
+}
 function renderPreviewBar(){
   var bar=$("previewBar");if(!bar)return;
   var active=!!(previewTxn&&previewTxn.ready);
@@ -4850,8 +4935,9 @@ function renderPreviewBar(){
       "（尚未寫入）</div>"+
       '<div class="pv-sum">'+esc(previewTxn.detail||"")+
       (previewTxn.detail?"\n":"")+esc(previewSummaryText())+
-      "\n明細表可捲動查看，也可用上方進度條切換各步驟核對；確認後才寫入本機，之後才能扣台帳／存雲端。</div>"+
-      '<div class="pv-actions"><button class="btn amber" id="btnPreviewConfirm">✅ 確認寫入</button>'+
+      "\n明細在全螢幕預覽頁查看；確認後才寫入本機，之後才能扣台帳／存雲端。</div>"+
+      '<div class="pv-actions"><button class="btn" id="btnPreviewOpen">⛶ 全螢幕預覽</button>'+
+      '<button class="btn amber" id="btnPreviewConfirm">✅ 確認寫入</button>'+
       '<button class="btn ghost" id="btnPreviewCancel">↩ 取消／重算（還原）</button></div>';
   }else bar.innerHTML="";
   document.querySelectorAll(".btnSbSave").forEach(function(b){b.disabled=!!previewTxn});
@@ -4862,8 +4948,8 @@ function renderPreviewBar(){
 async function withPreview(label,step,msgId,fn){
   if(previewTxn){
     msg(msgId,"👀 上一筆試算還在預覽中（"+previewTxn.label+
-      "），請先按上方預覽列「確認寫入」或「取消／重算」，再算下一筆。","err");
-    var pb=$("previewBar");if(pb)pb.scrollIntoView({behavior:"smooth",block:"center"});
+      "），請先在預覽頁上方按「確認寫入」或「取消／重算」，再算下一筆。","err");
+    openCalcPreviewPage();
     return;
   }
   var snapshot=JSON.stringify(S);
@@ -4893,9 +4979,8 @@ async function withPreview(label,step,msgId,fn){
   previewTxn.ready=true;previewTxn.detail=detail;
   renderAll();
   if(el){el.className="msg info";el.textContent=detail+
-    "\n👀 以上為預覽，尚未寫入。請看上方預覽列確認或取消／重算。"}
-  var bar=$("previewBar");
-  if(bar)bar.scrollIntoView({behavior:"smooth",block:"center"});
+    "\n👀 以上為預覽，尚未寫入。已跳到全螢幕預覽頁，請在上方確認寫入或取消／重算。"}
+  openCalcPreviewPage();
 }
 function bindPreview(id,label,step,msgId,fn,eventName){
   $(id).addEventListener(eventName||"click",function(ev){
@@ -4905,6 +4990,7 @@ function bindPreview(id,label,step,msgId,fn,eventName){
 function confirmPreview(){
   if(!previewTxn||!previewTxn.ready)return;
   var txn=previewTxn,snapState=JSON.parse(txn.snapshot),warn="";
+  closeCalcPreviewPage();
   /* 確認寫入前，把寫入前的狀態存成本機上一版（可退回） */
   if(localStateHasData(snapState)){
     var existing=readLocalBackup();
@@ -4925,6 +5011,7 @@ function confirmPreview(){
 function cancelPreview(){
   if(!previewTxn)return;
   var txn=previewTxn;
+  closeCalcPreviewPage(false);
   S=Object.assign(defaultState(),JSON.parse(txn.snapshot));
   if(typeof autoRun!=="undefined")
     autoRun=txn.autoSnapshot?JSON.parse(txn.autoSnapshot):null;
@@ -5053,13 +5140,24 @@ function init(){
     }else window.scrollTo({top:0,behavior:"smooth"});
   });
   $("previewBar").addEventListener("click",function(e){
-    if(e.target.id==="btnPreviewConfirm")confirmPreview();
+    if(e.target.id==="btnPreviewOpen")openCalcPreviewPage();
+    else if(e.target.id==="btnPreviewConfirm")confirmPreview();
     else if(e.target.id==="btnPreviewCancel")cancelPreview();
+  });
+  $("btnCalcBack").addEventListener("click",function(){closeCalcPreviewPage()});
+  $("btnCalcConfirm").addEventListener("click",confirmPreview);
+  $("btnCalcCancel").addEventListener("click",cancelPreview);
+  document.addEventListener("keydown",function(e){
+    if(e.key!=="Escape")return;
+    if($("excelOverlay").classList.contains("on"))closeExcelPreview();
+    else if($("lastOverlay").classList.contains("on"))closeLastPreview();
+    else if($("reportOverlay").classList.contains("on"))closeReport();
+    else if($("calcOverlay").classList.contains("on"))closeCalcPreviewPage();
   });
   $("excelOverlay").addEventListener("click",function(e){
     if(e.target===this){closeExcelPreview();return}
-    if(e.target.id==="btnXlCancel"){closeExcelPreview();return}
-    if(e.target.id==="btnXlDownload"){confirmExcelDownload();return}
+    if(e.target.id==="btnXlCancel"||e.target.id==="btnXlBack"){closeExcelPreview();return}
+    if(e.target.id==="btnXlDownload"||e.target.id==="btnXlDownloadTop"){confirmExcelDownload();return}
     var fb=e.target.closest&&e.target.closest("[data-xl-file]");
     if(fb){xlPreview.fileIdx=+fb.getAttribute("data-xl-file");xlPreview.sheetIdx=0;renderExcelPreview();return}
     var sb2=e.target.closest&&e.target.closest("[data-xl-sheet]");
@@ -5204,7 +5302,7 @@ function init(){
     }catch(e){msg("s6Msg","❌ "+e.message,"err")}
   });
   $("btnApply6").addEventListener("click",function(){
-    if(previewTxn){msg("s6Msg","👀 試算預覽尚未確認，請先按上方預覽列「確認寫入」再核銷。","err");return}
+    if(previewTxn){msg("s6Msg","👀 試算預覽尚未確認，請先在預覽頁上方按「確認寫入」再核銷。","err");return}
     var pv=S.profitPreview;
     if(!pv||pv.applied||S.profitRuns[pv.fingerprint]){msg("s6Msg","這份利潤表已核銷過，不重複扣台帳","err");return}
     var localBackup=backupLocalState("確認核銷 "+pv.month+" 前",pv.month);
@@ -5231,7 +5329,7 @@ function init(){
   });
   $("btnLastPreview").addEventListener("click",openLastPreview);
   $("lastOverlay").addEventListener("click",function(e){
-    if(e.target===this||e.target.id==="btnLastClose"){closeLastPreview();return}
+    if(e.target===this||e.target.id==="btnLastClose"||e.target.id==="btnLastBack"){closeLastPreview();return}
     var tb=e.target.closest&&e.target.closest("[data-last-tab]");
     if(tb){lastPreview.tab=tb.getAttribute("data-last-tab");renderLastPreview()}
   });
