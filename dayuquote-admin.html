@@ -58,6 +58,8 @@
     <input type="date" id="validDate" style="padding:11px;border:1px solid var(--line);border-radius:999px;font-size:15px">
     <button onclick="saveValidDate()">修改報價日期</button>
     <button onclick="changePw()">更改管理密碼</button>
+    <button class="primary" onclick="preview('wholesale')">全面預覽批發</button>
+    <button class="primary" onclick="preview('employee')">全面預覽員工</button>
   </div>
   <div id="status" class="note">請先輸入改價密碼。</div>
   <div class="wrap"><table>
@@ -88,19 +90,24 @@
   <button class="primary" onclick="saveAdd()">新增</button>
   <button onclick="document.getElementById('addModal').style.display='none'">取消</button>
 </div></div>
+<div class="modal" id="previewModal" style="display:none;align-items:flex-start;overflow:auto"><div class="card" style="max-width:980px;margin:18px auto">
+  <h2 id="previewTitle">預覽</h2>
+  <div id="previewBody"></div>
+  <button class="primary" onclick="document.getElementById('previewModal').style.display='none'">關閉預覽</button>
+</div></div>
 <script>
 const SUPABASE_URL = 'https://vvvmjrozipebyyhmsxkp.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_IdLBSHd8_weP6m-SKQwKvA_a4xtmB-F';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>\"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]));
-let pw = '', rows = [];
+let pw = '', rows = [], allData = {wholesale:[],employee:[]};
 async function unlock(){
   pw = $('pwInput').value;
   const {data,error} = await sb.rpc('quote_all_items',{p_password:pw});
   if(error || !data){ $('pwMsg').textContent='密碼錯誤，或錯誤多次暫時鎖定（15 分鐘）。'; return; }
   $('pwModal').style.display='none';
-  buildRows(data.wholesale||[], data.employee||[]);
+  allData=data; buildRows(data.wholesale||[], data.employee||[]);
   const vd=(data.wholesale||[])[0]?.valid_until||(data.employee||[])[0]?.valid_until;
   if(vd) $('validDate').value=vd;
   render();
@@ -166,7 +173,7 @@ async function saveAll(){
 async function reload(){
   const {data,error}=await sb.rpc('quote_all_items',{p_password:pw});
   if(error){ alert('重新載入失敗：'+error.message); return; }
-  buildRows(data.wholesale||[], data.employee||[]); render();
+  allData=data; buildRows(data.wholesale||[], data.employee||[]); render();
 }
 async function saveValidDate(){
   const d=$('validDate').value; if(!d){ alert('請先選日期'); return; }
@@ -227,6 +234,19 @@ document.addEventListener('input',e=>{ // fullwidth digits to halfwidth
   if(e.target.tagName==='INPUT'&&/[０-９]/.test(e.target.value))
     e.target.value=e.target.value.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
 });
+function preview(side){
+  const list=allData[side]||[];
+  const vd=list.map(x=>x.valid_until).filter(Boolean).sort().pop()||'';
+  $('previewTitle').textContent='大漁水產'+(side==='wholesale'?'批發':'員工')+'價目表預覽（共 '+list.length+' 筆）';
+  let h=vd?'<div class="note">報價有效日期：'+esc(vd)+'</div>':'';
+  h+='<div class="wrap"><table style="min-width:760px"><thead><tr><th>項次</th><th>產品</th><th>規格</th><th>包裝</th><th>廠邊交售價</th><th>單位</th><th>備註</th></tr></thead><tbody>';
+  for(const x of list){
+    h+='<tr><td>'+esc(x.item_no)+'</td><td class="prod">'+esc(x.product)+'</td><td class="spec">'+esc(x.spec)+'</td><td>'+esc(x.package)+'</td><td style="text-align:right;font-weight:800;color:var(--teal2)">'+(x.price==null?'請詢價':Number(x.price).toLocaleString('zh-TW'))+'</td><td>'+esc(x.unit)+'</td><td>'+esc(x.remark)+'</td></tr>';
+  }
+  h+='</tbody></table></div><div class="note">※ 價格不含發票、不含運費，宅配到付。數量與小計在 PDF／Excel 留空白，列印後手寫填單。</div>';
+  $('previewBody').innerHTML=h;
+  $('previewModal').style.display='flex';
+}
 $('pwInput').addEventListener('keydown', e=>{ if(e.key==='Enter') unlock(); });
 </script>
 </body>
