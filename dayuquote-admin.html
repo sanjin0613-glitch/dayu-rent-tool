@@ -223,6 +223,10 @@ async function addSide(side, otherId){
   if(error){ alert('新增失敗：'+error.message); return; }
   await reload(); alert(label+'價已新增');
 }
+document.addEventListener('input',e=>{ // fullwidth digits to halfwidth
+  if(e.target.tagName==='INPUT'&&/[０-９]/.test(e.target.value))
+    e.target.value=e.target.value.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+});
 $('pwInput').addEventListener('keydown', e=>{ if(e.key==='Enter') unlock(); });
 </script>
 </body>
