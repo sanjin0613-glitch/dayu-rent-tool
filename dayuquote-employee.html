@@ -65,19 +65,24 @@
     .bar button{padding:14px 8px;font-size:16px;min-height:54px;border-radius:16px}
     .wrap{overflow:visible;border:none;background:transparent;box-shadow:none}
     table{min-width:0} thead{display:none}
-    tbody tr{display:block;background:var(--card);border:1px solid var(--line);
-      border-left:5px solid var(--teal);border-radius:18px;padding:14px 16px;
-      margin-bottom:12px;box-shadow:0 6px 20px rgba(22,50,58,.07)}
-    tbody td{display:flex;justify-content:space-between;gap:18px;border:none;
-      border-bottom:1px solid #eef3f1;padding:8px 0;font-size:16px;text-align:right}
-    tbody td:last-child{border-bottom:none}
-    tbody td::before{content:attr(data-label);color:var(--muted);font-size:14px;
-      text-align:left;flex:none;padding-top:2px}
+    tbody tr{display:grid;grid-template-columns:auto 1fr auto;column-gap:10px;
+      align-items:center;background:#dcecf9;border:none;border-radius:14px;
+      padding:10px 14px;margin-bottom:9px;color:#173a5e;
+      box-shadow:0 3px 10px rgba(22,50,58,.08)}
+    tbody td{display:block;border:none;padding:1px 0;font-size:15px;text-align:left}
+    tbody td::before{content:none}
+    tbody td:nth-child(1){color:#6b87a3;font-size:13px}
+    tbody td.prod{font-size:17px;font-weight:800}
+    tbody td.spec{grid-column:1/3;font-size:16px}
+    tbody td.price{grid-row:1/3;grid-column:3;font-size:19px;font-weight:800;
+      color:#0a7a72;text-align:right;white-space:nowrap}
+    tbody td:nth-child(6){text-align:right;color:#46617f;font-size:14px}
+    tbody td:nth-child(4),tbody td:nth-child(9){grid-column:1/-1;
+      color:#46617f;font-size:13.5px;line-height:1.45}
+    tbody td.editbtn{grid-column:1/-1;display:none;gap:8px;margin-top:6px}
+    body.editing tbody td.editbtn{display:flex}
     tbody td.qtycell{display:none}
-    tbody td.prod{font-size:19px}
-    tbody td.price{font-size:20px}
-    tbody td.editbtn{gap:9px} tbody td.editbtn::before{content:''}
-    tbody td.editbtn button{flex:1;padding:14px;font-size:16px;min-height:52px;border-radius:14px}
+    tbody td.editbtn button{flex:1;padding:11px;font-size:15px;min-height:46px;border-radius:12px}
     .modal{padding:0;align-items:flex-end}
     .card{max-width:none;border-radius:22px 22px 0 0;padding:22px 18px 28px}
     .card input,.card select,.card textarea{padding:15px}
