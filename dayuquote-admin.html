@@ -26,6 +26,9 @@
   .price{width:100%;padding:7px 9px;border:1px solid #b9d2cc;border-radius:10px;font-size:16px;text-align:right;font-weight:800;color:var(--teal2);outline:none}
   .price:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--soft)}
   .none{color:#b7c4c9;text-align:center}
+  .delx{float:right;width:28px;height:28px;padding:0;border-radius:50%;border:1.5px solid #d64541;
+    color:#d64541;background:#fff;font-size:15px;line-height:1;font-weight:700;cursor:pointer}
+  .delx:active{background:#fdeceb}
   .note{color:var(--muted);font-size:14px;padding:8px 4px;line-height:1.7}
   .modal{position:fixed;inset:0;background:rgba(16,42,48,.5);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
   .card{background:#fff;border-radius:20px;padding:22px;width:100%;max-width:420px}
@@ -139,7 +142,7 @@ function render(){
   for(const r of rows){
     const base = r.w || r.e;
     if(q && !(base.product+' '+base.spec+' '+base.package).toLowerCase().includes(q)) continue;
-    html += `<tr><td class="prod">${esc(base.product)}${base.spec?` <span class="spec">${esc(base.spec)}</span>`:''}<div class="pkg">${esc(base.package)}${base.unit?'／'+esc(base.unit):''}</div><button style="margin-top:5px;padding:6px 14px;font-size:13px;color:#b42318;border-color:#f0c9c4" onclick="delProduct('${r.w?r.w.id:''}','${r.e?r.e.id:''}','${esc(base.product)}')">刪除整個產品</button></td>`
+    html += `<tr><td class="prod">${esc(base.product)}${base.spec?` <span class="spec">${esc(base.spec)}</span>`:''}<div class="pkg">${esc(base.package)}${base.unit?'／'+esc(base.unit):''}</div><button class="delx" title="刪除整個產品" onclick="delProduct('${r.w?r.w.id:''}','${r.e?r.e.id:''}','${esc(base.product)}')">✕</button></td>`
       + priceCell(r.w,'w',r.e) + priceCell(r.e,'e',r.w) + '</tr>';
   }
   $('tbody').innerHTML = html || '<tr><td colspan="3">沒有符合的產品</td></tr>';
