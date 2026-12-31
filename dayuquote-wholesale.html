@@ -178,6 +178,20 @@
   <button class="primary" onclick="savePassword()">儲存密碼</button></div>
 </div></div>
 
+
+<div class="modal" id="gateModal"><div class="card">
+  <h2 id="gateTitle">員工版請輸入密碼</h2>
+  <label id="gateLabel">輸入員工版密碼後才能查看價目表</label>
+  <input type="password" id="gatePw" autocomplete="current-password"
+    onkeydown="if(event.key==='Enter')submitGate()">
+  <div id="gatePw2Row" style="display:none">
+    <label>再輸入一次</label>
+    <input type="password" id="gatePw2" autocomplete="new-password">
+  </div>
+  <div class="msg" id="gateMsg"></div>
+  <div class="row"><button class="primary" id="gateBtn" onclick="submitGate()">進入</button></div>
+</div></div>
+
 <script>
 const SUPABASE_URL = 'https://vvvmjrozipebyyhmsxkp.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_IdLBSHd8_weP6m-SKQwKvA_a4xtmB-F';
@@ -185,6 +199,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const LOCKED_TYPE = 'wholesale';
 let type = LOCKED_TYPE;
 let items = [], qty = {}, editPassword = '', editingId = null;
+let viewPassword = '', gateIsSet = true;
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -200,13 +215,59 @@ function setType(t){
 }
 async function load(){
   $('status').textContent = '載入中…';
-  const {data, error} = await sb.schema(type).from('items').select('*').order('sort_order');
+  if(type==='employee' && !viewPassword){
+    const {data:isSet} = await sb.rpc('quote_employee_view_is_set');
+    gateIsSet = !!isSet;
+    if(!gateIsSet){
+      $('gateTitle').textContent = '設定員工版密碼';
+      $('gateLabel').textContent = '第一次開啟，請先設定一組員工版密碼（至少 6 碼），之後開啟員工版都要輸入這組密碼';
+      $('gatePw2Row').style.display = 'block';
+      $('gateBtn').textContent = '設定密碼並進入';
+    }
+    $('status').textContent = '員工版需要密碼';
+    $('gateModal').classList.add('open');
+    setTimeout(()=>$('gatePw').focus(), 100);
+    return;
+  }
+  let data, error;
+  if(type==='employee'){
+    ({data, error} = await sb.rpc('quote_employee_items', {p_password: viewPassword}));
+  }else{
+    ({data, error} = await sb.schema(type).from('items').select('*').order('sort_order'));
+  }
   if(error){ $('status').textContent = '載入失敗：' + error.message; return; }
   items = data || [];
   const valid = items.map(x=>x.valid_until).filter(Boolean).sort().pop();
   window._validUntil = valid || '';
   $('validText').textContent = valid ? '報價有效日期：' + valid : '';
   $('status').textContent = (type==='wholesale'?'批發':'員工') + '價目表共 ' + items.length + ' 筆。數量與小計留空白，列印後手寫填單。';
+  render();
+}
+
+async function submitGate(){
+  const pw = $('gatePw').value;
+  $('gateMsg').textContent = '';
+  if(!gateIsSet){
+    if(pw.length < 6){ $('gateMsg').textContent = '密碼至少 6 碼'; return; }
+    if(pw !== $('gatePw2').value){ $('gateMsg').textContent = '兩次輸入的密碼不一樣'; return; }
+    const {error} = await sb.rpc('quote_set_employee_view_password', {p_password: pw});
+    if(error){ $('gateMsg').textContent = '設定失敗：' + error.message; return; }
+    gateIsSet = true;
+  }
+  viewPassword = pw;
+  const {data, error} = await sb.rpc('quote_employee_items', {p_password: pw});
+  if(error){
+    viewPassword = '';
+    $('gateMsg').textContent = error.message.includes('wrong password')
+      ? '密碼不正確，請再輸入一次' : '進入失敗：' + error.message;
+    return;
+  }
+  $('gateModal').classList.remove('open');
+  items = data || [];
+  const valid = items.map(x=>x.valid_until).filter(Boolean).sort().pop();
+  window._validUntil = valid || '';
+  $('validText').textContent = valid ? '報價有效日期：' + valid : '';
+  $('status').textContent = '員工價目表共 ' + items.length + ' 筆。數量與小計留空白，列印後手寫填單。';
   render();
 }
 function render(){
