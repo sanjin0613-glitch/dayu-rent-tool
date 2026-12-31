@@ -26,7 +26,7 @@
   .price{width:100%;padding:7px 9px;border:1px solid #b9d2cc;border-radius:10px;font-size:16px;text-align:right;font-weight:800;color:var(--teal2);outline:none}
   .price:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--soft)}
   .none{color:#b7c4c9;text-align:center}
-  .delx{float:right;width:28px;height:28px;padding:0;border-radius:50%;border:1.5px solid #d64541;
+  .delx{position:absolute;top:8px;right:10px;width:28px;height:28px;padding:0;border-radius:50%;border:1.5px solid #d64541;
     color:#d64541;background:#fff;font-size:15px;line-height:1;font-weight:700;cursor:pointer}
   .delx:active{background:#fdeceb}
   .note{color:var(--muted);font-size:14px;padding:8px 4px;line-height:1.7}
@@ -42,7 +42,7 @@
     .bar button{padding:15px 8px;font-size:16px;border-radius:16px}
     .wrap{overflow:visible;border:none;background:transparent}
     table{min-width:0} thead{display:none}
-    tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:5px 8px;background:#dcecf9;border-radius:12px;padding:8px 11px;margin-bottom:6px;color:#173a5e}
+    tbody tr{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:5px 8px;background:#dcecf9;border-radius:12px;padding:8px 11px;margin-bottom:6px;color:#173a5e}
     tbody td{display:block;border:none;padding:0}
     tbody td.prod{grid-column:1/-1;font-size:15px;line-height:1.35}
     tbody td::before{content:attr(data-label);display:block;font-size:11px;color:#5b7a99;font-weight:700;margin-bottom:2px}
