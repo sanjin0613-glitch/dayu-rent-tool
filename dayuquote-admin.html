@@ -236,31 +236,22 @@ document.addEventListener('input',e=>{ // fullwidth digits to halfwidth
   if(e.target.tagName==='INPUT'&&/[０-９]/.test(e.target.value))
     e.target.value=e.target.value.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
 });
-function previewTable(side){
-  const list=allData[side]||[];
-  const vd=list.map(x=>x.valid_until).filter(Boolean).sort().pop()||'';
-  let h='<h3 style="margin:14px 0 6px">大漁水產'+(side==='wholesale'?'批發':'員工')+'價目表（共 '+list.length+' 筆）'+(vd?'　報價有效日期：'+esc(vd):'')+'</h3>';
-  h+='<div class="wrap"><table style="min-width:760px"><thead><tr><th>項次</th><th>產品</th><th>規格</th><th>包裝</th><th>廠邊交售價</th><th>單位</th><th>備註</th></tr></thead><tbody>';
-  for(const x of list){
-    h+='<tr><td>'+esc(x.item_no)+'</td><td class="prod">'+esc(x.product)+'</td><td class="spec">'+esc(x.spec)+'</td><td>'+esc(x.package)+'</td><td style="text-align:right;font-weight:800;color:var(--teal2)">'+(x.price==null?'請詢價':Number(x.price).toLocaleString('zh-TW'))+'</td><td>'+esc(x.unit)+'</td><td>'+esc(x.remark)+'</td></tr>';
-  }
-  h+='</tbody></table></div>';
-  return h;
-}
 function previewAll(){
-  $('previewTitle').textContent='全面預覽（批發＋員工）';
-  $('previewBody').innerHTML=previewTable('wholesale')+previewTable('employee')
-    +'<div class="note">※ 價格不含發票、不含運費，宅配到付。數量與小計在 PDF／Excel 留空白，列印後手寫填單。</div>';
+  $('previewTitle').textContent='全面預覽（批發價／員工價並列）';
+  const vd=(allData.wholesale||[]).map(x=>x.valid_until).filter(Boolean).sort().pop()||'';
+  let h=vd?'<div class="note">報價有效日期：'+esc(vd)+'</div>':'';
+  h+='<div class="wrap"><table style="min-width:820px"><thead><tr><th>產品</th><th>規格</th><th>包裝</th><th>批發價</th><th>員工價</th><th>單位</th><th>備註</th></tr></thead><tbody>';
+  const fmt=x=>!x?'<span style="color:#b7c4c9">—</span>':(x.price==null?'請詢價':Number(x.price).toLocaleString('zh-TW'));
+  for(const r of rows){
+    const b=r.w||r.e;
+    h+='<tr><td class="prod">'+esc(b.product)+'</td><td class="spec">'+esc(b.spec)+'</td><td>'+esc(b.package)
+      +'</td><td style="text-align:right;font-weight:800;color:var(--teal2)">'+fmt(r.w)
+      +'</td><td style="text-align:right;font-weight:800;color:#7a5c14">'+fmt(r.e)
+      +'</td><td>'+esc(b.unit)+'</td><td>'+esc(b.remark)+'</td></tr>';
+  }
+  h+='</tbody></table></div><div class="note">※ 價格不含發票、不含運費，宅配到付。數量與小計在 PDF／Excel 留空白，列印後手寫填單。</div>';
+  $('previewBody').innerHTML=h;
   $('previewModal').style.display='flex';
-}
-async function delProduct(wid,eid,name){
-  const sides=[]; if(wid)sides.push('批發'); if(eid)sides.push('員工');
-  if(!confirm('確定刪除整個產品「'+name+'」？'+sides.join('＋')+'都會一起刪除，無法復原。')) return;
-  if(wid){ const {error}=await sb.rpc('quote_delete_item',{p_type:'wholesale',p_password:pw,p_id:wid});
-    if(error){ alert('刪除批發失敗：'+error.message); return; } }
-  if(eid){ const {error}=await sb.rpc('quote_delete_item',{p_type:'employee',p_password:pw,p_id:eid});
-    if(error){ alert('刪除員工失敗：'+error.message); await reload(); return; } }
-  await reload(); alert('產品「'+name+'」已刪除');
 }
 $('pwInput').addEventListener('keydown', e=>{ if(e.key==='Enter') unlock(); });
 </script>
