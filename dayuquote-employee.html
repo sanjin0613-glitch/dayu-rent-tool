@@ -314,8 +314,8 @@ async function downloadPdf(){
     const {PDFDocument, rgb} = PDFLib;
     const doc = await PDFDocument.create();
     doc.registerFontkit(fontkit);
-    const font = await doc.embedFont(b64Bytes(FONT_REG_B64), {subset:true});
-    const bold = await doc.embedFont(b64Bytes(FONT_BOLD_B64), {subset:true});
+    const font = await doc.embedFont(b64Bytes(FONT_REG_B64), {subset:false});
+    const bold = await doc.embedFont(b64Bytes(FONT_BOLD_B64), {subset:false});
     const W = 841.89, H = 595.28, M = 28;
     const cols = [36,150,84,122,76,58,58,76,126];
     const heads = ['項次','產品','規格','包裝','廠邊交售價','單位','數量','小計','備註'];
