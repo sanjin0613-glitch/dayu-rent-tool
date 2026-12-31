@@ -19,7 +19,7 @@
   h1{font-size:22px;margin:0;letter-spacing:.04em}
   h1 span{color:var(--teal);font-size:16px}
   .tabs{display:none}
-  main{max-width:1100px;margin:0 auto;padding:16px}
+  main{max-width:1240px;margin:0 auto;padding:16px}
   .bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
   .bar input[type=search]{flex:1;min-width:180px;padding:13px 16px;border:1px solid var(--line);
     border-radius:999px;font-size:16px;background:#fff;outline:none}
@@ -32,7 +32,11 @@
   button.warn{background:#fdf6e3;border-color:#ecd9a0;color:#7a5c14;font-weight:700}
   .wrap{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:16px;
     box-shadow:0 8px 30px rgba(22,50,58,.07)}
-  table{border-collapse:collapse;width:100%;min-width:860px}
+  table{border-collapse:collapse;width:100%;min-width:980px;table-layout:fixed}
+  th:nth-child(1){width:64px} th:nth-child(2){width:200px} th:nth-child(3){width:120px}
+  th:nth-child(4){width:170px} th:nth-child(5){width:120px} th:nth-child(6){width:84px}
+  th:nth-child(8){width:92px}
+  body.editing th.editbtn,body.editing td.editbtn{display:table-cell}
   th,td{border-bottom:1px solid var(--line);padding:11px 12px;text-align:left;vertical-align:top;font-size:15px}
   th{background:var(--soft);color:var(--teal2);white-space:nowrap;font-size:14px;letter-spacing:.03em}
   tbody tr:nth-child(even){background:#fafcfb}
@@ -45,7 +49,7 @@
   .note{color:var(--muted);font-size:14px;line-height:1.7;padding:8px 4px}
   .editbtn{display:none} body.editing .editbtn{display:inline-block}
   td.editbtn button{padding:8px 14px;margin:2px}
-  .inline{width:100%;min-width:70px;padding:9px 10px;border:1px solid #b9d2cc;border-radius:10px;
+  .inline{width:100%;min-width:0;padding:9px 8px;border:1px solid #b9d2cc;border-radius:10px;
     font-size:16px;background:#fff;color:var(--ink);outline:none}
   .inline:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--soft)}
   td.spec .inline{font-weight:800;color:#000}
@@ -84,7 +88,7 @@
       color:#0a7a72;text-align:right;white-space:nowrap}
     tbody td:nth-child(6){display:none}
     .unit-inline{display:inline-block;width:3.2em;text-align:left;font-size:14px;font-weight:600;color:#46617f}
-    tbody td:nth-child(4),tbody td:nth-child(9){grid-column:1/-1;
+    tbody td:nth-child(4),tbody td:nth-child(7){grid-column:1/-1;
       color:#46617f;font-size:13.5px;line-height:1.45}
     tbody td.editbtn{grid-column:1/-1;display:none;gap:8px;margin-top:6px}
     body.editing tbody td.editbtn{display:flex}
@@ -140,8 +144,7 @@
   <div class="wrap"><table>
     <thead><tr>
       <th>項次</th><th>產品</th><th>規格</th><th>包裝</th>
-      <th class="num">廠邊交售價</th><th>單位</th><th class="num">數量</th>
-      <th class="num">小計</th><th>備註</th><th class="editbtn">編輯／刪除</th>
+      <th class="num">廠邊交售價</th><th>單位</th><th>備註</th><th class="editbtn">編輯／刪除</th>
     </tr></thead>
     <tbody id="tbody"></tbody>
   </table></div>
@@ -307,17 +310,16 @@ function render(){
         <td data-label="包裝">${inp('package',x.package,'包裝')}</td>
         <td data-label="售價" class="num price"><input class="inline" data-id="${x.id}" data-field="price" type="number" step="any" min="0" value="${x.price??''}" placeholder="請詢價"></td>
         <td data-label="單位">${inp('unit',x.unit,'單位')}</td>
-        <td data-label="數量" class="qtycell"></td><td data-label="小計" class="qtycell"></td>
         <td data-label="備註">${inp('remark',x.remark,'備註')}</td>
         <td class="editbtn"><button onclick="deleteItem('${x.id}')">刪除</button></td></tr>`;
     } else {
       html += `<tr><td data-label="項次">${esc(x.item_no)}</td><td data-label="產品" class="prod">${esc(x.product)}</td><td data-label="規格" class="spec">${esc(x.spec)}</td>
         <td data-label="包裝">${esc(x.package)}</td><td data-label="售價" class="num price">${x.price==null?'請詢價':money(x.price)}<span class="unit-inline">／${esc(x.unit)}</span></td>
-        <td data-label="單位">${esc(x.unit)}</td><td data-label="數量" class="qtycell"></td><td data-label="小計" class="qtycell"></td><td data-label="備註">${esc(x.remark)}</td>
+        <td data-label="單位">${esc(x.unit)}</td><td data-label="備註">${esc(x.remark)}</td>
         <td class="editbtn"><button onclick="deleteItem('${x.id}')">刪除</button></td></tr>`;
     }
   }
-  $('tbody').innerHTML = html || '<tr><td colspan="10">沒有符合的產品</td></tr>';
+  $('tbody').innerHTML = html || '<tr><td colspan="8">沒有符合的產品</td></tr>';
 }
 function downloadExcel(){
   const title = `大漁水產${type==='wholesale'?'批發':'員工'}價目表`;
