@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>大漁水產線上報價</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
   *{box-sizing:border-box} body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#f6f7f9;color:#1c2430}
   header{background:#fff;border-bottom:1px solid #e3e7ee;padding:14px 16px;position:sticky;top:0;z-index:5}
@@ -33,8 +34,11 @@
   .msg{min-height:22px;color:#b42318;font-size:14px;margin-top:10px}
   .cust{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
   .cust input{flex:1;min-width:160px;padding:12px;border:1px solid #cfd6e2;border-radius:10px;font-size:16px}
-  @media print{header .tabs,.bar,.cust,button{display:none!important} body{background:#fff} main{padding:0}
-    td.qty input{border:none} .wrap{border:none;overflow:visible} table{min-width:0}}
+  #printArea{display:none}
+  @media print{header,main,.modal{display:none!important} body{background:#fff}
+    #printArea{display:block;padding:24px} #printArea h1{font-size:24px;text-align:center}
+    #printArea table{min-width:0;width:100%} #printArea th,#printArea td{border:1px solid #333;padding:8px}
+    #printArea .ptotal{text-align:right;font-size:18px;font-weight:800;padding:12px 0}}
 </style>
 </head>
 <body>
@@ -55,9 +59,9 @@
     <button class="warn" id="editToggle" onclick="toggleEdit()">更改價格</button>
     <button class="editbtn primary" onclick="openItem(null)">＋新增產品</button>
     <button onclick="copyQuote()">複製報價文字</button>
-    <button onclick="downloadCsv()">下載 Excel</button>
-    <button onclick="window.print()">列印 / PDF</button>
-    <button onclick="openAdmin()">管理員設定</button>
+    <button onclick="downloadExcel()">轉成 Excel</button>
+    <button onclick="downloadPdf()">轉成 PDF</button>
+    <button onclick="openPwSetting()">設定改價密碼</button>
   </div>
   <div id="status" class="note">載入中…</div>
   <div class="wrap"><table>
@@ -72,6 +76,7 @@
   <div class="note">※ 價格不含發票、不含運費。宅配費採用物流公司「到付宅急便」服務，運費請客戶於貨到付款。<br>
   ※ 標示「請詢價」之產品，報價前請先詢價。</div>
 </main>
+<div id="printArea"></div>
 
 <div class="modal" id="pwModal"><div class="card">
   <h2>輸入改價密碼</h2>
@@ -101,22 +106,17 @@
   <button class="primary" onclick="saveItem()">儲存</button></div>
 </div></div>
 
-<div class="modal" id="adminModal"><div class="card">
-  <h2>管理員設定</h2>
-  <div id="adminLogin">
-    <label>管理員 Email</label><input id="adminEmail" type="email" autocomplete="username">
-    <label>管理員密碼</label><input id="adminPw" type="password" autocomplete="current-password">
-    <div class="row"><button onclick="closeModal('adminModal')">取消</button>
-    <button class="primary" onclick="adminSignIn()">登入</button></div>
+<div class="modal" id="pwSetModal"><div class="card">
+  <h2 id="pwSetTitle">設定改價密碼</h2>
+  <div id="pwCurrentRow" style="display:none">
+    <label>目前的改價密碼</label><input id="curPw" type="password" autocomplete="current-password">
   </div>
-  <div id="adminSet" style="display:none">
-    <label>設定／更改共用改價密碼（至少 6 碼）</label>
-    <input id="newPw" type="password" autocomplete="new-password">
-    <label>再輸入一次</label><input id="newPw2" type="password" autocomplete="new-password">
-    <div class="row"><button onclick="adminSignOut()">登出</button>
-    <button class="primary" onclick="setSharedPassword()">儲存密碼</button></div>
-  </div>
-  <div class="msg" id="adminMsg"></div>
+  <label id="newPwLabel">設定一組改價密碼（至少 6 碼，批發與員工共用）</label>
+  <input id="newPw" type="password" autocomplete="new-password">
+  <label>再輸入一次</label><input id="newPw2" type="password" autocomplete="new-password">
+  <div class="msg" id="pwSetMsg"></div>
+  <div class="row"><button onclick="closeModal('pwSetModal')">取消</button>
+  <button class="primary" onclick="savePassword()">儲存密碼</button></div>
 </div></div>
 
 <script>
@@ -196,14 +196,40 @@ async function copyQuote(){
   await navigator.clipboard.writeText(quoteText());
   alert('報價文字已複製');
 }
-function downloadCsv(){
-  const rows = [['項次','產品','規格','包裝','售價','單位','數量','小計','備註']];
-  for(const x of selected())
-    rows.push([x.item_no,x.product,x.spec,x.package,x.price??'請詢價',x.unit,x.q,x.sub,x.remark]);
-  const csv = '\ufeff' + rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
-  a.download = `大漁${type==='wholesale'?'批發':'員工'}報價單.csv`; a.click();
+function downloadExcel(){
+  const rows = selected();
+  if(!rows.length){ alert('請先輸入數量，再轉成 Excel'); return; }
+  const title = `大漁水產${type==='wholesale'?'批發':'員工'}報價單`;
+  const aoa = [[title]];
+  if($('customer').value) aoa.push(['客戶', $('customer').value]);
+  if($('validUntil').value) aoa.push(['報價有效', $('validUntil').value]);
+  aoa.push(['項次','產品','規格','包裝','廠邊交售價','單位','數量','小計','備註']);
+  for(const x of rows)
+    aoa.push([x.item_no,x.product,x.spec,x.package,x.price??'請詢價',x.unit,x.q,x.price==null?'請詢價':x.sub,x.remark]);
+  aoa.push(['','','','','','','','總計',rows.reduce((s,x)=>s+x.sub,0),'']);
+  aoa.push(['※價格不含發票、不含運費，宅配到付。']);
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [8,34,18,16,14,10,10,14,24].map(w=>({wch:w}));
+  ws['!merges'] = [{s:{r:0,c:0},e:{r:0,c:8}}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, '報價單');
+  const d = new Date().toISOString().slice(0,10).replace(/-/g,'');
+  XLSX.writeFile(wb, `大漁${type==='wholesale'?'批發':'員工'}報價單-${d}.xlsx`);
+}
+function downloadPdf(){
+  const rows = selected();
+  if(!rows.length){ alert('請先輸入數量，再轉成 PDF'); return; }
+  const total = rows.reduce((s,x)=>s+x.sub,0);
+  let h = `<h1>大漁水產${type==='wholesale'?'批發':'員工'}報價單</h1>`;
+  if($('customer').value) h += `<p>客戶：${esc($('customer').value)}</p>`;
+  if($('validUntil').value) h += `<p>報價有效：${esc($('validUntil').value)}</p>`;
+  h += '<table><thead><tr><th>項次</th><th>產品</th><th>規格</th><th>包裝</th><th>廠邊交售價</th><th>單位</th><th>數量</th><th>小計</th><th>備註</th></tr></thead><tbody>';
+  for(const x of rows)
+    h += `<tr><td>${esc(x.item_no)}</td><td>${esc(x.product)}</td><td>${esc(x.spec)}</td><td>${esc(x.package)}</td><td>${x.price==null?'請詢價':money(x.price)}</td><td>${esc(x.unit)}</td><td>${x.q}</td><td>${x.price==null?'請詢價':money(x.sub)}</td><td>${esc(x.remark)}</td></tr>`;
+  h += `</tbody></table><div class="ptotal">總計：NT$ ${money(total)}</div>
+    <p>※價格不含發票、不含運費。宅配費採用物流公司「到付宅急便」服務，運費請客戶於貨到付款。</p>`;
+  $('printArea').innerHTML = h;
+  window.print();
 }
 function closeModal(id){ $(id).classList.remove('open'); }
 async function toggleEdit(){
@@ -212,7 +238,7 @@ async function toggleEdit(){
     $('editToggle').textContent='更改價格'; return;
   }
   const {data:isSet} = await sb.rpc('quote_password_is_set',{p_type:type});
-  if(!isSet){ alert('改價密碼尚未設定，請先按「管理員設定」登入設定共用密碼。'); openAdmin(); return; }
+  if(!isSet){ alert('改價密碼尚未設定，請先按「設定改價密碼」設定一組。'); openPwSetting(); return; }
   $('pwInput').value=''; $('pwMsg').textContent='';
   $('pwModal').classList.add('open'); $('pwInput').focus();
 }
@@ -253,29 +279,29 @@ async function saveItem(){
   if(r.error){ $('itemMsg').textContent='儲存失敗：'+r.error.message; return; }
   closeModal('itemModal'); await load();
 }
-async function openAdmin(){
-  $('adminMsg').textContent='';
-  const {data:{session}} = await sb.auth.getSession();
-  $('adminLogin').style.display = session ? 'none' : 'block';
-  $('adminSet').style.display = session ? 'block' : 'none';
-  $('adminModal').classList.add('open');
+let pwIsSet = false;
+async function openPwSetting(){
+  $('pwSetMsg').textContent=''; $('pwSetMsg').style.color='#b42318';
+  $('curPw').value=$('newPw').value=$('newPw2').value='';
+  const {data} = await sb.rpc('quote_password_is_set',{p_type:type});
+  pwIsSet = !!data;
+  $('pwSetTitle').textContent = pwIsSet ? '更改改價密碼' : '設定改價密碼';
+  $('pwCurrentRow').style.display = pwIsSet ? 'block' : 'none';
+  $('newPwLabel').textContent = pwIsSet
+    ? '新的改價密碼（至少 6 碼，批發與員工共用）'
+    : '設定一組改價密碼（至少 6 碼，批發與員工共用）';
+  $('pwSetModal').classList.add('open');
 }
-async function adminSignIn(){
-  const {error} = await sb.auth.signInWithPassword(
-    {email:$('adminEmail').value.trim(),password:$('adminPw').value});
-  if(error){ $('adminMsg').textContent='登入失敗：'+error.message; return; }
-  openAdmin();
-}
-async function adminSignOut(){ await sb.auth.signOut(); closeModal('adminModal'); load(); }
-async function setSharedPassword(){
-  if($('newPw').value.length < 6){ $('adminMsg').textContent='密碼至少 6 碼'; return; }
-  if($('newPw').value !== $('newPw2').value){ $('adminMsg').textContent='兩次密碼不一致'; return; }
-  const {error} = await sb.rpc('quote_set_edit_password',
-    {p_type:type,p_password:$('newPw').value});
-  if(error){ $('adminMsg').textContent='設定失敗：'+error.message; return; }
-  $('newPw').value=$('newPw2').value='';
-  $('adminMsg').style.color='#14532d';
-  $('adminMsg').textContent='共用改價密碼已設定，批發與員工都用這一組。';
+async function savePassword(){
+  if($('newPw').value.length < 6){ $('pwSetMsg').textContent='密碼至少 6 碼'; return; }
+  if($('newPw').value !== $('newPw2').value){ $('pwSetMsg').textContent='兩次密碼不一致'; return; }
+  const r = pwIsSet
+    ? await sb.rpc('quote_change_edit_password',{p_current:$('curPw').value,p_new:$('newPw').value})
+    : await sb.rpc('quote_set_edit_password',{p_type:type,p_password:$('newPw').value});
+  if(r.error){ $('pwSetMsg').textContent='儲存失敗：'+r.error.message; return; }
+  $('pwSetMsg').style.color='#14532d';
+  $('pwSetMsg').textContent='改價密碼已設定，之後更改價格要輸入這組密碼。';
+  setTimeout(()=>closeModal('pwSetModal'), 1200);
 }
 setType(type);
 </script>
