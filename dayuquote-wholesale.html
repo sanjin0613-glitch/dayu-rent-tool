@@ -45,6 +45,11 @@
   .note{color:var(--muted);font-size:14px;line-height:1.7;padding:8px 4px}
   .editbtn{display:none} body.editing .editbtn{display:inline-block}
   td.editbtn button{padding:8px 14px;margin:2px}
+  .inline{width:100%;min-width:70px;padding:9px 10px;border:1px solid #b9d2cc;border-radius:10px;
+    font-size:16px;background:#fff;color:var(--ink);outline:none}
+  .inline:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--soft)}
+  td.spec .inline{font-weight:800;color:#000}
+  td.price .inline{text-align:right;font-weight:800;color:var(--teal2)}
   .modal{display:none;position:fixed;inset:0;background:rgba(16,42,48,.5);z-index:20;
     align-items:center;justify-content:center;padding:16px}
   .modal.open{display:flex}
@@ -84,6 +89,11 @@
     tbody td.editbtn{grid-column:1/-1;display:none;gap:8px;margin-top:6px}
     body.editing tbody td.editbtn{display:flex}
     tbody td.qtycell{display:none}
+    body.editing tbody tr{grid-template-columns:auto 1fr 1fr}
+    body.editing tbody td.price{grid-row:auto;grid-column:auto}
+    body.editing tbody td:nth-child(6){display:block}
+    body.editing tbody td.spec{grid-column:1/3}
+    .inline{padding:11px 10px}
     tbody td.editbtn button{flex:1;padding:11px;font-size:15px;min-height:46px;border-radius:12px}
     .modal{padding:0;align-items:flex-end}
     .card{max-width:none;border-radius:22px 22px 0 0;padding:22px 18px 28px}
@@ -119,6 +129,7 @@
     <input type="search" id="search" placeholder="搜尋產品、規格…" oninput="render()">
     <button class="warn" id="editToggle" onclick="toggleEdit()">更改品項／價格</button>
     <button class="editbtn primary" onclick="openItem(null)">＋新增品項</button>
+    <button class="editbtn primary" id="saveAllBtn" onclick="saveAllInline()">儲存全部修改</button>
     <input type="date" id="validDateInput" class="editbtn" style="padding:11px;border:1px solid var(--line);border-radius:999px;font-size:15px">
     <button class="editbtn" onclick="saveValidDate()">修改報價日期</button>
     <button onclick="downloadExcel()">轉成 Excel</button>
@@ -288,11 +299,23 @@ function render(){
   let html = '';
   for(const x of items){
     if(q && !(x.product+' '+x.spec+' '+x.package).toLowerCase().includes(q)) continue;
-    html += `<tr><td data-label="項次">${esc(x.item_no)}</td><td data-label="產品" class="prod">${esc(x.product)}</td><td data-label="規格" class="spec">${esc(x.spec)}</td>
-      <td data-label="包裝">${esc(x.package)}</td><td data-label="售價" class="num price">${x.price==null?'請詢價':money(x.price)}<span class="unit-inline">／${esc(x.unit)}</span></td>
-      <td data-label="單位">${esc(x.unit)}</td><td data-label="數量" class="qtycell"></td><td data-label="小計" class="qtycell"></td><td data-label="備註">${esc(x.remark)}</td>
-      <td class="editbtn"><button onclick="openItem('${x.id}')">編輯</button>
-      <button onclick="deleteItem('${x.id}')">刪除</button></td></tr>`;
+    if(document.body.classList.contains('editing')){
+      const inp=(f,v,ph='')=>`<input class="inline" data-id="${x.id}" data-field="${f}" value="${esc(v??'')}" placeholder="${ph}">`;
+      html += `<tr><td data-label="項次">${inp('item_no',x.item_no)}</td>
+        <td data-label="產品" class="prod">${inp('product',x.product,'產品')}</td>
+        <td data-label="規格" class="spec">${inp('spec',x.spec,'規格')}</td>
+        <td data-label="包裝">${inp('package',x.package,'包裝')}</td>
+        <td data-label="售價" class="num price"><input class="inline" data-id="${x.id}" data-field="price" type="number" step="any" min="0" value="${x.price??''}" placeholder="請詢價"></td>
+        <td data-label="單位">${inp('unit',x.unit,'單位')}</td>
+        <td data-label="數量" class="qtycell"></td><td data-label="小計" class="qtycell"></td>
+        <td data-label="備註">${inp('remark',x.remark,'備註')}</td>
+        <td class="editbtn"><button onclick="deleteItem('${x.id}')">刪除</button></td></tr>`;
+    } else {
+      html += `<tr><td data-label="項次">${esc(x.item_no)}</td><td data-label="產品" class="prod">${esc(x.product)}</td><td data-label="規格" class="spec">${esc(x.spec)}</td>
+        <td data-label="包裝">${esc(x.package)}</td><td data-label="售價" class="num price">${x.price==null?'請詢價':money(x.price)}<span class="unit-inline">／${esc(x.unit)}</span></td>
+        <td data-label="單位">${esc(x.unit)}</td><td data-label="數量" class="qtycell"></td><td data-label="小計" class="qtycell"></td><td data-label="備註">${esc(x.remark)}</td>
+        <td class="editbtn"><button onclick="deleteItem('${x.id}')">刪除</button></td></tr>`;
+    }
   }
   $('tbody').innerHTML = html || '<tr><td colspan="10">沒有符合的產品</td></tr>';
 }
@@ -401,7 +424,7 @@ function closeModal(id){ $(id).classList.remove('open'); }
 async function toggleEdit(){
   if(document.body.classList.contains('editing')){
     document.body.classList.remove('editing'); editPassword='';
-    $('editToggle').textContent='更改品項／價格'; return;
+    $('editToggle').textContent='更改品項／價格'; render(); return;
   }
   const {data:isSet} = await sb.rpc('quote_password_is_set',{p_type:type});
   if(!isSet){ alert('改價密碼尚未設定，請先按「設定改價密碼」設定一組。'); openPwSetting(); return; }
@@ -415,7 +438,7 @@ async function unlockEdit(){
   editPassword = pw;
   document.body.classList.add('editing');
   $('editToggle').textContent='完成編輯';
-  closeModal('pwModal');
+  closeModal('pwModal'); render();
 }
 function openItem(id){
   editingId = id;
@@ -444,6 +467,35 @@ async function saveItem(){
   else r = await sb.rpc('quote_add_item', base);
   if(r.error){ $('itemMsg').textContent='儲存失敗：'+r.error.message; return; }
   closeModal('itemModal'); await load();
+}
+async function saveAllInline(){
+  const rows={};
+  document.querySelectorAll('.inline').forEach(el=>{
+    (rows[el.dataset.id] ||= {})[el.dataset.field]=el.value.trim();
+  });
+  const changed=[];
+  for(const x of items){
+    const r=rows[x.id]; if(!r) continue;
+    const price=r.price===''?null:Number(r.price);
+    if(r.item_no!==String(x.item_no??'')||r.product!==x.product||r.spec!==(x.spec||'')||
+       r.package!==(x.package||'')||price!==(x.price??null)||r.unit!==(x.unit||'')||r.remark!==(x.remark||''))
+      changed.push({x,r,price});
+  }
+  if(!changed.length){ alert('沒有修改內容'); return; }
+  const btn=$('saveAllBtn'); btn.disabled=true; btn.textContent='儲存中…';
+  let ok=0;
+  for(const {x,r,price} of changed){
+    if(!r.product){ alert('產品名稱不能空白：'+x.product); break; }
+    const {error}=await sb.rpc('quote_update_item',{p_type:type,p_password:editPassword,p_id:x.id,
+      p_item_no:r.item_no,p_product:r.product,p_spec:r.spec,p_package:r.package,p_price:price,
+      p_unit:r.unit,p_remark:r.remark,
+      p_status:price==null?'inquiry':(x.status==='inquiry'?'active':x.status),
+      p_sort_order:x.sort_order,p_valid_until:x.valid_until||window._validUntil||null,p_is_visible:true});
+    if(error){ alert('儲存失敗（'+r.product+'）：'+error.message); break; }
+    ok++;
+  }
+  btn.disabled=false; btn.textContent='儲存全部修改';
+  if(ok){ alert('已儲存 '+ok+' 筆修改'); await load(); }
 }
 async function deleteItem(id){
   const x = items.find(i=>i.id===id);
