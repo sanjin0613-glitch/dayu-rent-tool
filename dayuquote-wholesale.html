@@ -330,7 +330,7 @@ async function downloadPdf(){
     const font = await doc.embedFont(b64Bytes(FONT_REG_B64), {subset:false});
     const bold = await doc.embedFont(b64Bytes(FONT_BOLD_B64), {subset:false});
     const W = 841.89, H = 595.28, M = 28;
-    const cols = [36,150,84,122,76,58,58,76,126];
+    const cols = [36,138,98,114,76,58,58,76,132];
     const heads = ['項次','產品','規格','包裝','廠邊交售價','單位','數量','小計','備註'];
     const title = `大漁水產${type==='wholesale'?'批發':'員工'}價目表`;
     let page, y, pageNo = 0;
@@ -345,7 +345,7 @@ async function downloadPdf(){
       return lines;
     };
     const drawRow = (cells, f, size, isHead) => {
-      const wrapped = cells.map((c,i)=>wrap(c, i===2&&!isHead?bold:f, size, cols[i]-10));
+      const wrapped = cells.map((c,i)=>wrap(c, i===2&&!isHead?bold:f, size, (cols[i]-12)*0.82));
       const h = Math.max(...wrapped.map(l=>l.length)) * 14 + 8;
       if(y - h < M + 18){ newPage(); }
       let x = M;
