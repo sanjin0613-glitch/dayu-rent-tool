@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大漁水產線上報價</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#f6f7f9;color:#1c2430}
+  header{background:#fff;border-bottom:1px solid #e3e7ee;padding:14px 16px;position:sticky;top:0;z-index:5}
+  h1{font-size:20px;margin:0 0 10px} .tabs{display:flex;gap:8px}
+  .tab{flex:1;padding:12px;border:1px solid #cfd6e2;background:#fff;border-radius:10px;font-size:17px;cursor:pointer}
+  .tab.on{background:#14532d;color:#fff;border-color:#14532d;font-weight:700}
+  main{max-width:1100px;margin:0 auto;padding:14px}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .bar input[type=search]{flex:1;min-width:180px;padding:12px;border:1px solid #cfd6e2;border-radius:10px;font-size:16px}
+  button{padding:11px 16px;border:1px solid #cfd6e2;background:#fff;border-radius:10px;font-size:15px;cursor:pointer}
+  button.primary{background:#14532d;color:#fff;border-color:#14532d;font-weight:700}
+  button.warn{background:#fff7e6;border-color:#e5c07b}
+  .wrap{overflow:auto;background:#fff;border:1px solid #e3e7ee;border-radius:12px}
+  table{border-collapse:collapse;width:100%;min-width:860px}
+  th,td{border:1px solid #e3e7ee;padding:9px;text-align:left;vertical-align:top;font-size:15px}
+  th{background:#eef3ee;white-space:nowrap} td.num,th.num{text-align:right;white-space:nowrap}
+  td.qty input{width:76px;padding:8px;border:1px solid #cfd6e2;border-radius:8px;font-size:16px;text-align:right}
+  .total{font-size:20px;font-weight:800;text-align:right;padding:14px 4px}
+  .note{color:#5a6575;font-size:14px;line-height:1.7;padding:8px 4px}
+  .editbtn{display:none} body.editing .editbtn{display:inline-block}
+  .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;align-items:center;justify-content:center;padding:16px}
+  .modal.open{display:flex} .card{background:#fff;border-radius:14px;padding:20px;width:100%;max-width:520px;max-height:92vh;overflow:auto}
+  .card h2{margin:0 0 14px;font-size:19px} .card label{display:block;font-size:14px;color:#5a6575;margin:10px 0 4px}
+  .card input,.card select,.card textarea{width:100%;padding:11px;border:1px solid #cfd6e2;border-radius:9px;font-size:16px}
+  .row{display:flex;gap:8px;margin-top:16px} .row button{flex:1}
+  .msg{min-height:22px;color:#b42318;font-size:14px;margin-top:10px}
+  .cust{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .cust input{flex:1;min-width:160px;padding:12px;border:1px solid #cfd6e2;border-radius:10px;font-size:16px}
+  @media print{header .tabs,.bar,.cust,button{display:none!important} body{background:#fff} main{padding:0}
+    td.qty input{border:none} .wrap{border:none;overflow:visible} table{min-width:0}}
+</style>
+</head>
+<body>
+<header>
+  <h1>大漁水產線上報價 <span id="typeTitle"></span></h1>
+  <div class="tabs">
+    <button class="tab" id="tabWholesale" onclick="setType('wholesale')">批發報價</button>
+    <button class="tab" id="tabEmployee" onclick="setType('employee')">員工報價</button>
+  </div>
+</header>
+<main>
+  <div class="cust">
+    <input id="customer" placeholder="客戶名稱（選填）">
+    <input id="validUntil" type="date" title="報價有效日期">
+  </div>
+  <div class="bar">
+    <input type="search" id="search" placeholder="搜尋產品、規格…" oninput="render()">
+    <button class="warn" id="editToggle" onclick="toggleEdit()">更改價格</button>
+    <button class="editbtn primary" onclick="openItem(null)">＋新增產品</button>
+    <button onclick="copyQuote()">複製報價文字</button>
+    <button onclick="downloadCsv()">下載 Excel</button>
+    <button onclick="window.print()">列印 / PDF</button>
+    <button onclick="openAdmin()">管理員設定</button>
+  </div>
+  <div id="status" class="note">載入中…</div>
+  <div class="wrap"><table>
+    <thead><tr>
+      <th>項次</th><th>產品</th><th>規格</th><th>包裝</th>
+      <th class="num">廠邊交售價</th><th>單位</th><th class="num">數量</th>
+      <th class="num">小計</th><th>備註</th><th class="editbtn">編輯</th>
+    </tr></thead>
+    <tbody id="tbody"></tbody>
+  </table></div>
+  <div class="total">總計：NT$ <span id="total">0</span></div>
+  <div class="note">※ 價格不含發票、不含運費。宅配費採用物流公司「到付宅急便」服務，運費請客戶於貨到付款。<br>
+  ※ 標示「請詢價」之產品，報價前請先詢價。</div>
+</main>
+
+<div class="modal" id="pwModal"><div class="card">
+  <h2>輸入改價密碼</h2>
+  <label>密碼（批發、員工共用一組）</label>
+  <input type="password" id="pwInput" autocomplete="current-password">
+  <div class="msg" id="pwMsg"></div>
+  <div class="row"><button onclick="closeModal('pwModal')">取消</button>
+  <button class="primary" onclick="unlockEdit()">確認</button></div>
+</div></div>
+
+<div class="modal" id="itemModal"><div class="card">
+  <h2 id="itemTitle">編輯產品</h2>
+  <label>項次</label><input id="f_item_no">
+  <label>產品</label><input id="f_product">
+  <label>規格</label><input id="f_spec">
+  <label>包裝</label><input id="f_package">
+  <label>售價（空白＝請詢價）</label><input id="f_price" type="number" step="any" min="0">
+  <label>單位</label><input id="f_unit">
+  <label>備註</label><textarea id="f_remark" rows="2"></textarea>
+  <label>狀態</label><select id="f_status">
+    <option value="active">正常販售</option><option value="inquiry">請詢價</option>
+    <option value="hidden">隱藏／停售</option></select>
+  <label>排序</label><input id="f_sort" type="number">
+  <label>報價有效日期</label><input id="f_valid" type="date">
+  <div class="msg" id="itemMsg"></div>
+  <div class="row"><button onclick="closeModal('itemModal')">取消</button>
+  <button class="primary" onclick="saveItem()">儲存</button></div>
+</div></div>
+
+<div class="modal" id="adminModal"><div class="card">
+  <h2>管理員設定</h2>
+  <div id="adminLogin">
+    <label>管理員 Email</label><input id="adminEmail" type="email" autocomplete="username">
+    <label>管理員密碼</label><input id="adminPw" type="password" autocomplete="current-password">
+    <div class="row"><button onclick="closeModal('adminModal')">取消</button>
+    <button class="primary" onclick="adminSignIn()">登入</button></div>
+  </div>
+  <div id="adminSet" style="display:none">
+    <label>設定／更改共用改價密碼（至少 6 碼）</label>
+    <input id="newPw" type="password" autocomplete="new-password">
+    <label>再輸入一次</label><input id="newPw2" type="password" autocomplete="new-password">
+    <div class="row"><button onclick="adminSignOut()">登出</button>
+    <button class="primary" onclick="setSharedPassword()">儲存密碼</button></div>
+  </div>
+  <div class="msg" id="adminMsg"></div>
+</div></div>
+
+<script>
+const SUPABASE_URL = 'https://vvvmjrozipebyyhmsxkp.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_IdLBSHd8_weP6m-SKQwKvA_a4xtmB-F';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const LOCKED_TYPE = 'wholesale';
+let type = LOCKED_TYPE;
+let items = [], qty = {}, editPassword = '', editingId = null;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => Number(n || 0).toLocaleString('zh-TW');
+
+function setType(t){
+  type = t; qty = {};
+  document.querySelector('.tabs').style.display='none';
+  $('tabWholesale').classList.toggle('on', t==='wholesale');
+  $('tabEmployee').classList.toggle('on', t==='employee');
+  $('typeTitle').textContent = t==='wholesale' ? '（批發）' : '（員工）';
+  load();
+}
+async function load(){
+  $('status').textContent = '載入中…';
+  const {data, error} = await sb.schema(type).from('items').select('*').order('sort_order');
+  if(error){ $('status').textContent = '載入失敗：' + error.message; return; }
+  items = data || [];
+  const valid = items.map(x=>x.valid_until).filter(Boolean).sort().pop();
+  if(valid && !$('validUntil').value) $('validUntil').value = valid;
+  $('status').textContent = (type==='wholesale'?'批發':'員工') + '共 ' + items.length + ' 筆，輸入數量自動計算。';
+  render();
+}
+function render(){
+  const q = $('search').value.trim().toLowerCase();
+  let total = 0, html = '';
+  for(const x of items){
+    const sub = x.price == null ? 0 : Number(x.price) * Number(qty[x.id] || 0);
+    total += sub;
+    if(q && !(x.product+' '+x.spec+' '+x.package).toLowerCase().includes(q)) continue;
+    html += `<tr><td>${esc(x.item_no)}</td><td>${esc(x.product)}</td><td>${esc(x.spec)}</td>
+      <td>${esc(x.package)}</td><td class="num">${x.price==null?'請詢價':money(x.price)}</td>
+      <td>${esc(x.unit)}</td>
+      <td class="qty"><input type="number" min="0" step="any" value="${qty[x.id]||''}"
+        oninput="qty['${x.id}']=this.value;renderTotal()"></td>
+      <td class="num" id="sub-${x.id}">${sub?money(sub):''}</td><td>${esc(x.remark)}</td>
+      <td class="editbtn"><button onclick="openItem('${x.id}')">編輯</button></td></tr>`;
+  }
+  $('tbody').innerHTML = html || '<tr><td colspan="10">沒有符合的產品</td></tr>';
+  $('total').textContent = money(total);
+}
+function renderTotal(){
+  let total = 0;
+  for(const x of items){
+    const sub = x.price == null ? 0 : Number(x.price) * Number(qty[x.id] || 0);
+    total += sub;
+    const el = $('sub-'+x.id); if(el) el.textContent = sub ? money(sub) : '';
+  }
+  $('total').textContent = money(total);
+}
+function selected(){
+  return items.filter(x => Number(qty[x.id]||0) > 0).map(x => ({
+    ...x, q:Number(qty[x.id]), sub:x.price==null?0:Number(x.price)*Number(qty[x.id])}));
+}
+function quoteText(){
+  const rows = selected();
+  const total = rows.reduce((s,x)=>s+x.sub,0);
+  let t = `大漁水產${type==='wholesale'?'批發':'員工'}報價單\n`;
+  if($('customer').value) t += `客戶：${$('customer').value}\n`;
+  if($('validUntil').value) t += `報價有效：${$('validUntil').value}\n`;
+  for(const x of rows)
+    t += `${x.product} ${x.spec} ${x.package}｜${x.price==null?'請詢價':money(x.price)+'/'+x.unit} × ${x.q} = ${x.price==null?'請詢價':money(x.sub)}\n`;
+  t += `總計：NT$ ${money(total)}\n※價格不含發票、不含運費，宅配到付。`;
+  return t;
+}
+async function copyQuote(){
+  if(!selected().length){ alert('請先輸入數量'); return; }
+  await navigator.clipboard.writeText(quoteText());
+  alert('報價文字已複製');
+}
+function downloadCsv(){
+  const rows = [['項次','產品','規格','包裝','售價','單位','數量','小計','備註']];
+  for(const x of selected())
+    rows.push([x.item_no,x.product,x.spec,x.package,x.price??'請詢價',x.unit,x.q,x.sub,x.remark]);
+  const csv = '\ufeff' + rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download = `大漁${type==='wholesale'?'批發':'員工'}報價單.csv`; a.click();
+}
+function closeModal(id){ $(id).classList.remove('open'); }
+async function toggleEdit(){
+  if(document.body.classList.contains('editing')){
+    document.body.classList.remove('editing'); editPassword='';
+    $('editToggle').textContent='更改價格'; return;
+  }
+  const {data:isSet} = await sb.rpc('quote_password_is_set',{p_type:type});
+  if(!isSet){ alert('改價密碼尚未設定，請先按「管理員設定」登入設定共用密碼。'); openAdmin(); return; }
+  $('pwInput').value=''; $('pwMsg').textContent='';
+  $('pwModal').classList.add('open'); $('pwInput').focus();
+}
+async function unlockEdit(){
+  const pw = $('pwInput').value;
+  const {data,error} = await sb.rpc('quote_check_password',{p_type:type,p_password:pw});
+  if(error || !data){ $('pwMsg').textContent='密碼錯誤，或錯誤多次暫時鎖定（15 分鐘）。'; return; }
+  editPassword = pw;
+  document.body.classList.add('editing');
+  $('editToggle').textContent='完成編輯';
+  closeModal('pwModal');
+}
+function openItem(id){
+  editingId = id;
+  const x = items.find(i=>i.id===id) || {};
+  $('itemTitle').textContent = id ? '編輯產品' : '新增產品';
+  $('f_item_no').value=x.item_no||''; $('f_product').value=x.product||'';
+  $('f_spec').value=x.spec||''; $('f_package').value=x.package||'';
+  $('f_price').value=x.price??''; $('f_unit').value=x.unit||'';
+  $('f_remark').value=x.remark||''; $('f_status').value=x.status||'active';
+  $('f_sort').value=x.sort_order??(items.length+1);
+  $('f_valid').value=x.valid_until||$('validUntil').value||'';
+  $('itemMsg').textContent='';
+  $('itemModal').classList.add('open');
+}
+async function saveItem(){
+  const price = $('f_price').value === '' ? null : Number($('f_price').value);
+  const base = {p_type:type,p_password:editPassword,p_item_no:$('f_item_no').value.trim(),
+    p_product:$('f_product').value.trim(),p_spec:$('f_spec').value.trim(),
+    p_package:$('f_package').value.trim(),p_price:price,p_unit:$('f_unit').value.trim(),
+    p_remark:$('f_remark').value.trim(),p_status:price==null&&$('f_status').value==='active'?'inquiry':$('f_status').value,
+    p_sort_order:Number($('f_sort').value||0),p_valid_until:$('f_valid').value||null};
+  if(!base.p_product){ $('itemMsg').textContent='產品名稱必填'; return; }
+  let r;
+  if(editingId) r = await sb.rpc('quote_update_item',
+    {...base,p_id:editingId,p_is_visible:base.p_status!=='hidden'});
+  else r = await sb.rpc('quote_add_item', base);
+  if(r.error){ $('itemMsg').textContent='儲存失敗：'+r.error.message; return; }
+  closeModal('itemModal'); await load();
+}
+async function openAdmin(){
+  $('adminMsg').textContent='';
+  const {data:{session}} = await sb.auth.getSession();
+  $('adminLogin').style.display = session ? 'none' : 'block';
+  $('adminSet').style.display = session ? 'block' : 'none';
+  $('adminModal').classList.add('open');
+}
+async function adminSignIn(){
+  const {error} = await sb.auth.signInWithPassword(
+    {email:$('adminEmail').value.trim(),password:$('adminPw').value});
+  if(error){ $('adminMsg').textContent='登入失敗：'+error.message; return; }
+  openAdmin();
+}
+async function adminSignOut(){ await sb.auth.signOut(); closeModal('adminModal'); load(); }
+async function setSharedPassword(){
+  if($('newPw').value.length < 6){ $('adminMsg').textContent='密碼至少 6 碼'; return; }
+  if($('newPw').value !== $('newPw2').value){ $('adminMsg').textContent='兩次密碼不一致'; return; }
+  const {error} = await sb.rpc('quote_set_edit_password',
+    {p_type:type,p_password:$('newPw').value});
+  if(error){ $('adminMsg').textContent='設定失敗：'+error.message; return; }
+  $('newPw').value=$('newPw2').value='';
+  $('adminMsg').style.color='#14532d';
+  $('adminMsg').textContent='共用改價密碼已設定，批發與員工都用這一組。';
+}
+setType(type);
+</script>
+</body>
+</html>
