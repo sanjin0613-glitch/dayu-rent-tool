@@ -93,10 +93,12 @@
     tbody td.editbtn{grid-column:1/-1;display:none;gap:8px;margin-top:6px}
     body.editing tbody td.editbtn{display:flex}
     tbody td.qtycell{display:none}
-    body.editing tbody tr{grid-template-columns:auto 1fr 1fr}
-    body.editing tbody td.price{grid-row:auto;grid-column:auto}
-    body.editing tbody td:nth-child(6){display:block}
-    body.editing tbody td.spec{grid-column:1/3}
+    body.editing tbody tr{grid-template-columns:1fr;row-gap:7px;padding:14px}
+    body.editing tbody td{grid-column:1/-1!important;grid-row:auto!important;display:block}
+    body.editing tbody td::before{content:attr(data-label);display:block;font-size:12px;
+      color:#5b7a99;font-weight:700;margin:2px 0 3px}
+    body.editing tbody td.editbtn::before{content:none}
+    body.editing td.price .inline{text-align:left}
     .inline{padding:11px 10px}
     tbody td.editbtn button{flex:1;padding:11px;font-size:15px;min-height:46px;border-radius:12px}
     .modal{padding:0;align-items:flex-end}
@@ -256,7 +258,7 @@ async function load(){
   const valid = items.map(x=>x.valid_until).filter(Boolean).sort().pop();
   window._validUntil = valid || ''; $('validDateInput').value = valid || '';
   $('validText').textContent = valid ? '報價有效日期：' + valid : '';
-  $('status').textContent = (type==='wholesale'?'批發':'員工') + '價目表共 ' + items.length + ' 筆。數量與小計留空白，列印後手寫填單。';
+  $('status').textContent = (type==='wholesale'?'批發':'員工') + '價目表共 ' + items.length + ' 筆。';
   render();
 }
 
@@ -283,7 +285,7 @@ async function submitGate(){
   const valid = items.map(x=>x.valid_until).filter(Boolean).sort().pop();
   window._validUntil = valid || ''; $('validDateInput').value = valid || '';
   $('validText').textContent = valid ? '報價有效日期：' + valid : '';
-  $('status').textContent = '員工價目表共 ' + items.length + ' 筆。數量與小計留空白，列印後手寫填單。';
+  $('status').textContent = '員工價目表共 ' + items.length + ' 筆。';
   render();
 }
 
