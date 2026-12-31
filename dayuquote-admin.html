@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大漁水產改價</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{--ink:#16323a;--muted:#6b7f86;--teal:#0e6b6e;--teal2:#0a4f55;--gold:#c9a24b;--line:#e2eae7;--soft:#e8f2ef}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#f3f6f4;color:var(--ink)}
+  header{background:#fff;border-bottom:3px solid var(--gold);padding:16px;position:sticky;top:0;z-index:5}
+  h1{font-size:21px;margin:0} h1 span{color:var(--teal);font-size:15px}
+  main{max-width:980px;margin:0 auto;padding:14px}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .bar input[type=search]{flex:1;min-width:180px;padding:13px 16px;border:1px solid var(--line);border-radius:999px;font-size:16px;background:#fff;outline:none}
+  button{padding:12px 20px;border:1px solid var(--line);background:#fff;border-radius:999px;font-size:15px;cursor:pointer}
+  button.primary{background:linear-gradient(135deg,var(--teal),var(--teal2));color:#fff;border-color:transparent;font-weight:700}
+  .wrap{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:16px}
+  table{border-collapse:collapse;width:100%;min-width:640px;table-layout:fixed}
+  th,td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:middle;font-size:15px}
+  th{background:var(--soft);color:var(--teal2);font-size:14px}
+  th:nth-child(2),th:nth-child(3){width:170px}
+  td.prod{font-weight:700} .spec{font-weight:800;color:#000;font-size:14px}
+  .pkg{color:var(--muted);font-size:13px}
+  .price{width:100%;padding:10px;border:1px solid #b9d2cc;border-radius:10px;font-size:16px;text-align:right;font-weight:800;color:var(--teal2);outline:none}
+  .price:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--soft)}
+  .none{color:#b7c4c9;text-align:center}
+  .note{color:var(--muted);font-size:14px;padding:8px 4px;line-height:1.7}
+  .modal{position:fixed;inset:0;background:rgba(16,42,48,.5);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
+  .card{background:#fff;border-radius:20px;padding:22px;width:100%;max-width:420px}
+  .card h2{margin:0 0 14px;font-size:20px}
+  .card input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:12px;font-size:16px;outline:none}
+  .card button{width:100%;margin-top:14px;padding:15px;font-size:16px}
+  .msg{min-height:22px;color:#b42318;font-size:14px;margin-top:10px}
+  @media (max-width:720px){
+    .bar{display:grid;grid-template-columns:1fr 1fr}
+    .bar input[type=search]{grid-column:1/-1}
+    .bar button{padding:15px 8px;font-size:16px;border-radius:16px}
+    .wrap{overflow:visible;border:none;background:transparent}
+    table{min-width:0} thead{display:none}
+    tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#dcecf9;border-radius:14px;padding:12px 14px;margin-bottom:9px;color:#173a5e}
+    tbody td{display:block;border:none;padding:0}
+    tbody td.prod{grid-column:1/-1;font-size:16px}
+    tbody td::before{content:attr(data-label);display:block;font-size:12px;color:#5b7a99;font-weight:700;margin-bottom:3px}
+    tbody td.prod::before{content:none}
+    .price{text-align:left;background:#fff}
+  }
+</style>
+</head>
+<body>
+<header><h1>大漁水產改價 <span>批發價／員工價一次修改</span></h1></header>
+<main>
+  <div class="bar">
+    <input type="search" id="search" placeholder="搜尋產品、規格…" oninput="render()">
+    <button class="primary" id="saveBtn" onclick="saveAll()">儲存全部修改</button>
+  </div>
+  <div id="status" class="note">請先輸入改價密碼。</div>
+  <div class="wrap"><table>
+    <thead><tr><th>產品</th><th>批發價</th><th>員工價</th></tr></thead>
+    <tbody id="tbody"></tbody>
+  </table></div>
+  <div class="note">改完按「儲存全部修改」，批發與員工頁面會自動更新。價格空白＝請詢價。顯示「—」表示該邊沒有這個品項。</div>
+</main>
+<div class="modal" id="pwModal"><div class="card">
+  <h2>輸入改價密碼</h2>
+  <input type="password" id="pwInput" autocomplete="current-password" placeholder="改價密碼">
+  <div class="msg" id="pwMsg"></div>
+  <button class="primary" onclick="unlock()">進入改價</button>
+</div></div>
+<script>
+const SUPABASE_URL = 'https://vvvmjrozipebyyhmsxkp.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_IdLBSHd8_weP6m-SKQwKvA_a4xtmB-F';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>\"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]));
+let pw = '', rows = [];
+async function unlock(){
+  pw = $('pwInput').value;
+  const {data,error} = await sb.rpc('quote_all_items',{p_password:pw});
+  if(error || !data){ $('pwMsg').textContent='密碼錯誤，或錯誤多次暫時鎖定（15 分鐘）。'; return; }
+  $('pwModal').style.display='none';
+  buildRows(data.wholesale||[], data.employee||[]);
+  render();
+}
+function keyOf(x){ return (x.product||'')+'|'+(x.spec||''); }
+function buildRows(ws, es){
+  rows = [];
+  const used = new Set();
+  const eMap = new Map();
+  es.forEach((e,i)=>{ const k=keyOf(e); if(!eMap.has(k)) eMap.set(k,[]); eMap.get(k).push(i); });
+  for(const w of ws){
+    let e = null;
+    const list = eMap.get(keyOf(w)) || [];
+    while(list.length && used.has(list[0])) list.shift();
+    if(list.length){ e = es[list[0]]; used.add(list[0]); }
+    rows.push({w, e});
+  }
+  es.forEach((e,i)=>{ if(!used.has(i)) rows.push({w:null, e}); });
+  const both = rows.filter(r=>r.w&&r.e).length;
+  $('status').textContent = `共 ${rows.length} 列（批發 ${ws.length} 筆、員工 ${es.length} 筆，兩邊同品 ${both} 列）。`;
+}
+function priceCell(x, side){
+  if(!x) return '<td class="none" data-label="'+(side==='w'?'批發價':'員工價')+'">—</td>';
+  return `<td data-label="${side==='w'?'批發價':'員工價'}"><input class="price" data-side="${side}" data-id="${x.id}" type="number" step="any" min="0" value="${x.price??''}" placeholder="請詢價"></td>`;
+}
+function render(){
+  const q = $('search').value.trim().toLowerCase();
+  let html='';
+  for(const r of rows){
+    const base = r.w || r.e;
+    if(q && !(base.product+' '+base.spec+' '+base.package).toLowerCase().includes(q)) continue;
+    html += `<tr><td class="prod">${esc(base.product)}${base.spec?` <span class="spec">${esc(base.spec)}</span>`:''}<div class="pkg">${esc(base.package)}${base.unit?'／'+esc(base.unit):''}</div></td>`
+      + priceCell(r.w,'w') + priceCell(r.e,'e') + '</tr>';
+  }
+  $('tbody').innerHTML = html || '<tr><td colspan="3">沒有符合的產品</td></tr>';
+}
+async function saveAll(){
+  const inputs = [...document.querySelectorAll('.price')];
+  const changed = [];
+  for(const el of inputs){
+    const r = rows.find(x => (el.dataset.side==='w'?x.w:x.e)?.id === el.dataset.id);
+    const item = el.dataset.side==='w' ? r.w : r.e;
+    const price = el.value==='' ? null : Number(el.value);
+    if(price !== (item.price ?? null)) changed.push({side:el.dataset.side, item, price});
+  }
+  if(!changed.length){ alert('沒有修改內容'); return; }
+  const btn=$('saveBtn'); btn.disabled=true; btn.textContent='儲存中…';
+  let ok=0;
+  for(const {side,item,price} of changed){
+    const {error} = await sb.rpc('quote_update_item',{
+      p_type: side==='w'?'wholesale':'employee', p_password:pw, p_id:item.id,
+      p_item_no:item.item_no, p_product:item.product, p_spec:item.spec||'',
+      p_package:item.package||'', p_price:price, p_unit:item.unit||'',
+      p_remark:item.remark||'',
+      p_status: price==null?'inquiry':(item.status==='inquiry'?'active':item.status),
+      p_sort_order:item.sort_order, p_valid_until:item.valid_until||null, p_is_visible:true});
+    if(error){ alert('儲存失敗（'+item.product+'）：'+error.message); break; }
+    item.price = price; ok++;
+  }
+  btn.disabled=false; btn.textContent='儲存全部修改';
+  if(ok) alert('已儲存 '+ok+' 筆價格，批發與員工頁面已自動更新');
+}
+$('pwInput').addEventListener('keydown', e=>{ if(e.key==='Enter') unlock(); });
+</script>
+</body>
+</html>
