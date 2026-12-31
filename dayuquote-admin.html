@@ -139,7 +139,7 @@ function render(){
   for(const r of rows){
     const base = r.w || r.e;
     if(q && !(base.product+' '+base.spec+' '+base.package).toLowerCase().includes(q)) continue;
-    html += `<tr><td class="prod">${esc(base.product)}${base.spec?` <span class="spec">${esc(base.spec)}</span>`:''}<div class="pkg">${esc(base.package)}${base.unit?'／'+esc(base.unit):''}</div></td>`
+    html += `<tr><td class="prod">${esc(base.product)}${base.spec?` <span class="spec">${esc(base.spec)}</span>`:''}<div class="pkg">${esc(base.package)}${base.unit?'／'+esc(base.unit):''}</div><button style="margin-top:5px;padding:6px 14px;font-size:13px;color:#b42318;border-color:#f0c9c4" onclick="delProduct('${r.w?r.w.id:''}','${r.e?r.e.id:''}','${esc(base.product)}')">刪除整個產品</button></td>`
       + priceCell(r.w,'w',r.e) + priceCell(r.e,'e',r.w) + '</tr>';
   }
   $('tbody').innerHTML = html || '<tr><td colspan="3">沒有符合的產品</td></tr>';
@@ -246,6 +246,15 @@ function preview(side){
   h+='</tbody></table></div><div class="note">※ 價格不含發票、不含運費，宅配到付。數量與小計在 PDF／Excel 留空白，列印後手寫填單。</div>';
   $('previewBody').innerHTML=h;
   $('previewModal').style.display='flex';
+}
+async function delProduct(wid,eid,name){
+  const sides=[]; if(wid)sides.push('批發'); if(eid)sides.push('員工');
+  if(!confirm('確定刪除整個產品「'+name+'」？'+sides.join('＋')+'都會一起刪除，無法復原。')) return;
+  if(wid){ const {error}=await sb.rpc('quote_delete_item',{p_type:'wholesale',p_password:pw,p_id:wid});
+    if(error){ alert('刪除批發失敗：'+error.message); return; } }
+  if(eid){ const {error}=await sb.rpc('quote_delete_item',{p_type:'employee',p_password:pw,p_id:eid});
+    if(error){ alert('刪除員工失敗：'+error.message); await reload(); return; } }
+  await reload(); alert('產品「'+name+'」已刪除');
 }
 $('pwInput').addEventListener('keydown', e=>{ if(e.key==='Enter') unlock(); });
 </script>
