@@ -18,12 +18,12 @@
   button.primary{background:linear-gradient(135deg,var(--teal),var(--teal2));color:#fff;border-color:transparent;font-weight:700}
   .wrap{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:16px}
   table{border-collapse:collapse;width:100%;min-width:640px;table-layout:fixed}
-  th,td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:middle;font-size:15px}
+  th,td{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:middle;font-size:15px}
   th{background:var(--soft);color:var(--teal2);font-size:14px}
   th:nth-child(2),th:nth-child(3){width:170px}
   td.prod{font-weight:700} .spec{font-weight:800;color:#000;font-size:14px}
   .pkg{color:var(--muted);font-size:13px}
-  .price{width:100%;padding:10px;border:1px solid #b9d2cc;border-radius:10px;font-size:16px;text-align:right;font-weight:800;color:var(--teal2);outline:none}
+  .price{width:100%;padding:7px 9px;border:1px solid #b9d2cc;border-radius:10px;font-size:16px;text-align:right;font-weight:800;color:var(--teal2);outline:none}
   .price:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--soft)}
   .none{color:#b7c4c9;text-align:center}
   .note{color:var(--muted);font-size:14px;padding:8px 4px;line-height:1.7}
@@ -39,10 +39,10 @@
     .bar button{padding:15px 8px;font-size:16px;border-radius:16px}
     .wrap{overflow:visible;border:none;background:transparent}
     table{min-width:0} thead{display:none}
-    tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#dcecf9;border-radius:14px;padding:12px 14px;margin-bottom:9px;color:#173a5e}
+    tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:5px 8px;background:#dcecf9;border-radius:12px;padding:8px 11px;margin-bottom:6px;color:#173a5e}
     tbody td{display:block;border:none;padding:0}
-    tbody td.prod{grid-column:1/-1;font-size:16px}
-    tbody td::before{content:attr(data-label);display:block;font-size:12px;color:#5b7a99;font-weight:700;margin-bottom:3px}
+    tbody td.prod{grid-column:1/-1;font-size:15px;line-height:1.35}
+    tbody td::before{content:attr(data-label);display:block;font-size:11px;color:#5b7a99;font-weight:700;margin-bottom:2px}
     tbody td.prod::before{content:none}
     .price{text-align:left;background:#fff}
   }
@@ -123,8 +123,8 @@ function buildRows(ws, es){
   $('status').textContent = `共 ${rows.length} 列（批發 ${ws.length} 筆、員工 ${es.length} 筆，兩邊同品 ${both} 列）。`;
 }
 function priceCell(x, side, other){
-  if(!x) return `<td data-label="${side==='w'?'批發價':'員工價'}"><button style="width:100%;padding:12px" onclick="addSide('${side}','${other.id}')">＋新增${side==='w'?'批發':'員工'}價</button></td>`;
-  return `<td data-label="${side==='w'?'批發價':'員工價'}"><input class="price" data-side="${side}" data-id="${x.id}" type="number" step="any" min="0" value="${x.price??''}" placeholder="請詢價"><button style="margin-top:6px;padding:7px 14px;font-size:13px" onclick="delItem('${side}','${x.id}')">刪除${side==='w'?'批發':'員工'}此品</button></td>`;
+  if(!x) return `<td data-label="${side==='w'?'批發價':'員工價'}"><button style="width:100%;padding:9px" onclick="addSide('${side}','${other.id}')">＋新增${side==='w'?'批發':'員工'}價</button></td>`;
+  return `<td data-label="${side==='w'?'批發價':'員工價'}"><input class="price" data-side="${side}" data-id="${x.id}" type="number" step="any" min="0" value="${x.price??''}" placeholder="請詢價"><button style="margin-top:4px;padding:5px 12px;font-size:12px" onclick="delItem('${side}','${x.id}')">刪除${side==='w'?'批發':'員工'}此品</button></td>`;
 }
 function render(){
   const q = $('search').value.trim().toLowerCase();
