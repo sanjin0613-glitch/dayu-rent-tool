@@ -7,67 +7,89 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
-  *{box-sizing:border-box} body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#f6f7f9;color:#1c2430}
-  header{background:#fff;border-bottom:1px solid #e3e7ee;padding:14px 16px;position:sticky;top:0;z-index:5}
-  h1{font-size:20px;margin:0 0 10px} .tabs{display:flex;gap:8px}
-  .tab{flex:1;padding:12px;border:1px solid #cfd6e2;background:#fff;border-radius:10px;font-size:17px;cursor:pointer}
-  .tab.on{background:#14532d;color:#fff;border-color:#14532d;font-weight:700}
-  main{max-width:1100px;margin:0 auto;padding:14px}
+  :root{--ink:#16323a;--muted:#6b7f86;--teal:#0e6b6e;--teal2:#0a4f55;--gold:#c9a24b;
+    --bg:#f3f6f4;--card:#fff;--line:#e2eae7;--soft:#e8f2ef}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+    background:linear-gradient(180deg,#eaf3f0 0,#f6f8f6 260px);color:var(--ink)}
+  header{background:rgba(255,255,255,.92);backdrop-filter:blur(8px);
+    border-bottom:3px solid var(--gold);padding:16px;position:sticky;top:0;z-index:5}
+  h1{font-size:22px;margin:0;letter-spacing:.04em}
+  h1 span{color:var(--teal);font-size:16px}
+  .tabs{display:none}
+  main{max-width:1100px;margin:0 auto;padding:16px}
   .bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-  .bar input[type=search]{flex:1;min-width:180px;padding:12px;border:1px solid #cfd6e2;border-radius:10px;font-size:16px}
-  button{padding:11px 16px;border:1px solid #cfd6e2;background:#fff;border-radius:10px;font-size:15px;cursor:pointer}
-  button.primary{background:#14532d;color:#fff;border-color:#14532d;font-weight:700}
-  button.warn{background:#fff7e6;border-color:#e5c07b}
-  .wrap{overflow:auto;background:#fff;border:1px solid #e3e7ee;border-radius:12px}
+  .bar input[type=search]{flex:1;min-width:180px;padding:13px 16px;border:1px solid var(--line);
+    border-radius:999px;font-size:16px;background:#fff;outline:none}
+  .bar input[type=search]:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--soft)}
+  button{padding:11px 18px;border:1px solid var(--line);background:#fff;border-radius:999px;
+    font-size:15px;cursor:pointer;color:var(--ink);transition:.15s}
+  button:active{transform:scale(.98)}
+  button.primary{background:linear-gradient(135deg,var(--teal),var(--teal2));color:#fff;
+    border-color:transparent;font-weight:700;box-shadow:0 4px 14px rgba(14,107,110,.28)}
+  button.warn{background:#fdf6e3;border-color:#ecd9a0;color:#7a5c14;font-weight:700}
+  .wrap{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:16px;
+    box-shadow:0 8px 30px rgba(22,50,58,.07)}
   table{border-collapse:collapse;width:100%;min-width:860px}
-  th,td{border:1px solid #e3e7ee;padding:9px;text-align:left;vertical-align:top;font-size:15px}
-  th{background:#eef3ee;white-space:nowrap} td.num,th.num{text-align:right;white-space:nowrap}
-  td.qty input{width:76px;padding:8px;border:1px solid #cfd6e2;border-radius:8px;font-size:16px;text-align:right}
-  .total{font-size:20px;font-weight:800;text-align:right;padding:14px 4px}
-  .note{color:#5a6575;font-size:14px;line-height:1.7;padding:8px 4px}
+  th,td{border-bottom:1px solid var(--line);padding:11px 12px;text-align:left;vertical-align:top;font-size:15px}
+  th{background:var(--soft);color:var(--teal2);white-space:nowrap;font-size:14px;letter-spacing:.03em}
+  tbody tr:nth-child(even){background:#fafcfb}
+  tbody tr:hover{background:#f0f7f4}
+  td.num,th.num{text-align:right;white-space:nowrap}
+  td.price{font-weight:800;color:var(--teal2)}
+  td.prod{font-weight:700}
+  .note{color:var(--muted);font-size:14px;line-height:1.7;padding:8px 4px}
   .editbtn{display:none} body.editing .editbtn{display:inline-block}
-  .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;align-items:center;justify-content:center;padding:16px}
-  .modal.open{display:flex} .card{background:#fff;border-radius:14px;padding:20px;width:100%;max-width:520px;max-height:92vh;overflow:auto}
-  .card h2{margin:0 0 14px;font-size:19px} .card label{display:block;font-size:14px;color:#5a6575;margin:10px 0 4px}
-  .card input,.card select,.card textarea{width:100%;padding:11px;border:1px solid #cfd6e2;border-radius:9px;font-size:16px}
-  .row{display:flex;gap:8px;margin-top:16px} .row button{flex:1}
+  td.editbtn button{padding:8px 14px;margin:2px}
+  .modal{display:none;position:fixed;inset:0;background:rgba(16,42,48,.5);z-index:20;
+    align-items:center;justify-content:center;padding:16px}
+  .modal.open{display:flex}
+  .card{background:#fff;border-radius:20px;padding:22px;width:100%;max-width:520px;
+    max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  .card h2{margin:0 0 14px;font-size:20px}
+  .card label{display:block;font-size:14px;color:var(--muted);margin:12px 0 5px}
+  .card input,.card select,.card textarea{width:100%;padding:12px 14px;border:1px solid var(--line);
+    border-radius:12px;font-size:16px;outline:none}
+  .card input:focus,.card select:focus,.card textarea:focus{border-color:var(--teal);
+    box-shadow:0 0 0 3px var(--soft)}
+  .row{display:flex;gap:8px;margin-top:18px} .row button{flex:1;padding:14px}
   .msg{min-height:22px;color:#b42318;font-size:14px;margin-top:10px}
-  .cust{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-  .cust input{flex:1;min-width:160px;padding:12px;border:1px solid #cfd6e2;border-radius:10px;font-size:16px}
-
   @media (max-width:720px){
-    header{padding:12px} h1{font-size:19px;margin:0}
-    main{padding:10px}
-    .bar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-    .bar input[type=search]{grid-column:1/-1;padding:14px;font-size:16px}
-    .bar button{padding:14px 8px;font-size:16px;min-height:52px}
-    .wrap{overflow:visible;border:none;background:transparent}
+    header{padding:14px 16px} h1{font-size:20px}
+    main{padding:12px}
+    .bar{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+    .bar input[type=search]{grid-column:1/-1;padding:15px 18px}
+    .bar button{padding:14px 8px;font-size:16px;min-height:54px;border-radius:16px}
+    .wrap{overflow:visible;border:none;background:transparent;box-shadow:none}
     table{min-width:0} thead{display:none}
-    tbody tr{display:block;background:#fff;border:1px solid #e3e7ee;border-radius:14px;
-      padding:12px 14px;margin-bottom:10px}
-    tbody td{display:flex;justify-content:space-between;gap:16px;border:none;
-      border-bottom:1px solid #eef1f5;padding:7px 0;font-size:16px;text-align:right}
+    tbody tr{display:block;background:var(--card);border:1px solid var(--line);
+      border-left:5px solid var(--teal);border-radius:18px;padding:14px 16px;
+      margin-bottom:12px;box-shadow:0 6px 20px rgba(22,50,58,.07)}
+    tbody td{display:flex;justify-content:space-between;gap:18px;border:none;
+      border-bottom:1px solid #eef3f1;padding:8px 0;font-size:16px;text-align:right}
     tbody td:last-child{border-bottom:none}
-    tbody td::before{content:attr(data-label);color:#5a6575;font-size:14px;text-align:left;flex:none}
-    tbody td.prod{font-size:18px;font-weight:700}
-    tbody td.price{font-size:18px;font-weight:800;color:#14532d}
-    tbody td.editbtn{gap:8px} tbody td.editbtn::before{content:''}
-    tbody td.editbtn button{flex:1;padding:13px;font-size:16px;min-height:50px}
-    .modal{padding:10px;align-items:flex-end}
-    .card{max-width:none;border-radius:16px 16px 0 0;padding:18px 16px 24px}
-    .card input,.card select,.card textarea{padding:14px;font-size:16px}
-    .row button{padding:15px;font-size:16px;min-height:54px}
+    tbody td::before{content:attr(data-label);color:var(--muted);font-size:14px;
+      text-align:left;flex:none;padding-top:2px}
+    tbody td.prod{font-size:19px}
+    tbody td.price{font-size:20px}
+    tbody td.editbtn{gap:9px} tbody td.editbtn::before{content:''}
+    tbody td.editbtn button{flex:1;padding:14px;font-size:16px;min-height:52px;border-radius:14px}
+    .modal{padding:0;align-items:flex-end}
+    .card{max-width:none;border-radius:22px 22px 0 0;padding:22px 18px 28px}
+    .card input,.card select,.card textarea{padding:15px}
+    .row button{padding:16px;font-size:16px;min-height:56px;border-radius:16px}
   }
   #printArea{display:none}
   @page{size:A4 landscape;margin:10mm}
   @media print{header,main,.modal{display:none!important} body{background:#fff}
-    #printArea{display:block;padding:0;font-size:12px}
+    #printArea{display:block;padding:0;font-size:12px;color:#000}
     #printArea h1{font-size:20px;text-align:center;margin:0 0 4px}
     #printArea p{margin:2px 0 8px}
     #printArea table{min-width:0;width:100%;table-layout:fixed;border-collapse:collapse}
     #printArea thead{display:table-header-group}
     #printArea tr{break-inside:avoid}
-    #printArea th,#printArea td{border:1px solid #333;padding:4px 6px;font-size:12px;line-height:1.35;word-break:break-word}
+    #printArea th,#printArea td{border:1px solid #333;padding:4px 6px;font-size:12px;
+      line-height:1.35;word-break:break-word;background:#fff}
     #printArea th{background:#eee}}
 </style>
 </head>
