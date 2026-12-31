@@ -133,20 +133,14 @@
   <div class="note" id="validText"></div>
   <div class="bar">
     <input type="search" id="search" placeholder="搜尋產品、規格…" oninput="render()">
-    <button class="warn" id="editToggle" onclick="toggleEdit()">更改品項／價格</button>
-    <button class="editbtn primary" onclick="openItem(null)">＋新增品項</button>
-    <button class="editbtn primary" id="saveAllBtn" onclick="saveAllInline()">儲存全部修改</button>
-    <input type="date" id="validDateInput" class="editbtn" style="padding:11px;border:1px solid var(--line);border-radius:999px;font-size:15px">
-    <button class="editbtn" onclick="saveValidDate()">修改報價日期</button>
     <button onclick="downloadExcel()">轉成 Excel</button>
     <button onclick="downloadPdf()">轉成 PDF</button>
-    <button onclick="openPwSetting()">設定改價密碼</button>
   </div>
   <div id="status" class="note">載入中…</div>
   <div class="wrap"><table>
     <thead><tr>
       <th>項次</th><th>產品</th><th>規格</th><th>包裝</th>
-      <th class="num">廠邊交售價</th><th>單位</th><th>備註</th><th class="editbtn">編輯／刪除</th>
+      <th class="num">廠邊交售價</th><th>單位</th><th>備註</th>
     </tr></thead>
     <tbody id="tbody"></tbody>
   </table></div>
@@ -321,7 +315,7 @@ function render(){
         <td class="editbtn"><button onclick="deleteItem('${x.id}')">刪除</button></td></tr>`;
     }
   }
-  $('tbody').innerHTML = html || '<tr><td colspan="8">沒有符合的產品</td></tr>';
+  $('tbody').innerHTML = html || '<tr><td colspan="7">沒有符合的產品</td></tr>';
 }
 function downloadExcel(){
   const title = `大漁水產${type==='wholesale'?'批發':'員工'}價目表`;

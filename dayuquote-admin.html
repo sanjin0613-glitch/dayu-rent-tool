@@ -54,6 +54,10 @@
   <div class="bar">
     <input type="search" id="search" placeholder="搜尋產品、規格…" oninput="render()">
     <button class="primary" id="saveBtn" onclick="saveAll()">儲存全部修改</button>
+    <button onclick="openAdd()">＋新增品項</button>
+    <input type="date" id="validDate" style="padding:11px;border:1px solid var(--line);border-radius:999px;font-size:15px">
+    <button onclick="saveValidDate()">修改報價日期</button>
+    <button onclick="changePw()">更改管理密碼</button>
   </div>
   <div id="status" class="note">請先輸入改價密碼。</div>
   <div class="wrap"><table>
@@ -68,6 +72,22 @@
   <div class="msg" id="pwMsg"></div>
   <button class="primary" onclick="unlock()">進入改價</button>
 </div></div>
+<div class="modal" id="addModal" style="display:none"><div class="card">
+  <h2>新增品項</h2>
+  <label style="font-size:14px;color:var(--muted)">加到哪邊</label>
+  <select id="a_target" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;font-size:16px;margin:6px 0 10px">
+    <option value="both">批發＋員工都加</option><option value="wholesale">只加批發</option><option value="employee">只加員工</option></select>
+  <input id="a_product" placeholder="產品名稱" style="margin-bottom:8px">
+  <input id="a_spec" placeholder="規格（可空白）" style="margin-bottom:8px">
+  <input id="a_package" placeholder="包裝（例：盒裝,1公斤/盒）" style="margin-bottom:8px">
+  <input id="a_wprice" type="number" step="any" min="0" placeholder="批發價（空白＝請詢價）" style="margin-bottom:8px">
+  <input id="a_eprice" type="number" step="any" min="0" placeholder="員工價（空白＝請詢價）" style="margin-bottom:8px">
+  <input id="a_unit" placeholder="單位（例：盒／包／公斤）" style="margin-bottom:8px">
+  <input id="a_remark" placeholder="備註（可空白）">
+  <div class="msg" id="addMsg"></div>
+  <button class="primary" onclick="saveAdd()">新增</button>
+  <button onclick="document.getElementById('addModal').style.display='none'">取消</button>
+</div></div>
 <script>
 const SUPABASE_URL = 'https://vvvmjrozipebyyhmsxkp.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_IdLBSHd8_weP6m-SKQwKvA_a4xtmB-F';
@@ -81,6 +101,8 @@ async function unlock(){
   if(error || !data){ $('pwMsg').textContent='密碼錯誤，或錯誤多次暫時鎖定（15 分鐘）。'; return; }
   $('pwModal').style.display='none';
   buildRows(data.wholesale||[], data.employee||[]);
+  const vd=(data.wholesale||[])[0]?.valid_until||(data.employee||[])[0]?.valid_until;
+  if(vd) $('validDate').value=vd;
   render();
 }
 function keyOf(x){ return (x.product||'')+'|'+(x.spec||''); }
@@ -102,7 +124,7 @@ function buildRows(ws, es){
 }
 function priceCell(x, side){
   if(!x) return '<td class="none" data-label="'+(side==='w'?'批發價':'員工價')+'">—</td>';
-  return `<td data-label="${side==='w'?'批發價':'員工價'}"><input class="price" data-side="${side}" data-id="${x.id}" type="number" step="any" min="0" value="${x.price??''}" placeholder="請詢價"></td>`;
+  return `<td data-label="${side==='w'?'批發價':'員工價'}"><input class="price" data-side="${side}" data-id="${x.id}" type="number" step="any" min="0" value="${x.price??''}" placeholder="請詢價"><button style="margin-top:6px;padding:7px 14px;font-size:13px" onclick="delItem('${side}','${x.id}')">刪除${side==='w'?'批發':'員工'}此品</button></td>`;
 }
 function render(){
   const q = $('search').value.trim().toLowerCase();
@@ -140,6 +162,50 @@ async function saveAll(){
   }
   btn.disabled=false; btn.textContent='儲存全部修改';
   if(ok) alert('已儲存 '+ok+' 筆價格，批發與員工頁面已自動更新');
+}
+async function reload(){
+  const {data,error}=await sb.rpc('quote_all_items',{p_password:pw});
+  if(error){ alert('重新載入失敗：'+error.message); return; }
+  buildRows(data.wholesale||[], data.employee||[]); render();
+}
+async function saveValidDate(){
+  const d=$('validDate').value; if(!d){ alert('請先選日期'); return; }
+  const {error}=await sb.rpc('quote_set_valid_until',{p_password:pw,p_valid_until:d});
+  if(error){ alert('修改失敗：'+error.message); return; }
+  alert('報價有效日期已改為 '+d+'（批發、員工同步）');
+}
+function openAdd(){ $('addMsg').textContent=''; $('addModal').style.display='flex'; }
+async function saveAdd(){
+  const product=$('a_product').value.trim();
+  if(!product){ $('addMsg').textContent='產品名稱必填'; return; }
+  const target=$('a_target').value;
+  const sides=target==='both'?['wholesale','employee']:[target];
+  for(const side of sides){
+    const priceVal=side==='wholesale'?$('a_wprice').value:$('a_eprice').value;
+    const price=priceVal===''?null:Number(priceVal);
+    const {error}=await sb.rpc('quote_add_item',{p_type:side,p_password:pw,p_item_no:'',
+      p_product:product,p_spec:$('a_spec').value.trim(),p_package:$('a_package').value.trim(),
+      p_price:price,p_unit:$('a_unit').value.trim(),p_remark:$('a_remark').value.trim(),
+      p_status:price==null?'inquiry':'active',p_sort_order:999,p_valid_until:$('validDate').value||null});
+    if(error){ $('addMsg').textContent='新增失敗（'+side+'）：'+error.message; return; }
+  }
+  $('addModal').style.display='none'; await reload(); alert('品項已新增');
+}
+async function delItem(side,id){
+  const r=rows.find(x=>(side==='w'?x.w:x.e)?.id===id);
+  const item=side==='w'?r.w:r.e;
+  if(!confirm('確定刪除'+(side==='w'?'批發':'員工')+'「'+item.product+'」？')) return;
+  const {error}=await sb.rpc('quote_delete_item',{p_type:side==='w'?'wholesale':'employee',p_password:pw,p_id:id});
+  if(error){ alert('刪除失敗：'+error.message); return; }
+  await reload();
+}
+async function changePw(){
+  const np=prompt('輸入新的管理密碼（至少 6 碼）'); if(!np) return;
+  if(np.length<6){ alert('密碼至少 6 碼'); return; }
+  const np2=prompt('再輸入一次新密碼'); if(np!==np2){ alert('兩次密碼不一致'); return; }
+  const {error}=await sb.rpc('quote_change_edit_password',{p_current:pw,p_new:np});
+  if(error){ alert('更改失敗：'+error.message); return; }
+  pw=np; alert('管理密碼已更改');
 }
 $('pwInput').addEventListener('keydown', e=>{ if(e.key==='Enter') unlock(); });
 </script>
