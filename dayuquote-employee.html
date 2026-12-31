@@ -53,8 +53,8 @@
   <div class="note" id="validText"></div>
   <div class="bar">
     <input type="search" id="search" placeholder="搜尋產品、規格…" oninput="render()">
-    <button class="warn" id="editToggle" onclick="toggleEdit()">更改價格</button>
-    <button class="editbtn primary" onclick="openItem(null)">＋新增產品</button>
+    <button class="warn" id="editToggle" onclick="toggleEdit()">更改品項／價格</button>
+    <button class="editbtn primary" onclick="openItem(null)">＋新增品項</button>
     <button onclick="downloadExcel()">轉成 Excel</button>
     <button onclick="downloadPdf()">轉成 PDF</button>
     <button onclick="openPwSetting()">設定改價密碼</button>
@@ -64,7 +64,7 @@
     <thead><tr>
       <th>項次</th><th>產品</th><th>規格</th><th>包裝</th>
       <th class="num">廠邊交售價</th><th>單位</th><th class="num">數量</th>
-      <th class="num">小計</th><th>備註</th><th class="editbtn">編輯</th>
+      <th class="num">小計</th><th>備註</th><th class="editbtn">編輯／刪除</th>
     </tr></thead>
     <tbody id="tbody"></tbody>
   </table></div>
@@ -153,7 +153,8 @@ function render(){
     html += `<tr><td>${esc(x.item_no)}</td><td>${esc(x.product)}</td><td>${esc(x.spec)}</td>
       <td>${esc(x.package)}</td><td class="num">${x.price==null?'請詢價':money(x.price)}</td>
       <td>${esc(x.unit)}</td><td></td><td></td><td>${esc(x.remark)}</td>
-      <td class="editbtn"><button onclick="openItem('${x.id}')">編輯</button></td></tr>`;
+      <td class="editbtn"><button onclick="openItem('${x.id}')">編輯</button>
+      <button onclick="deleteItem('${x.id}')">刪除</button></td></tr>`;
   }
   $('tbody').innerHTML = html || '<tr><td colspan="10">沒有符合的產品</td></tr>';
 }
@@ -188,7 +189,7 @@ function closeModal(id){ $(id).classList.remove('open'); }
 async function toggleEdit(){
   if(document.body.classList.contains('editing')){
     document.body.classList.remove('editing'); editPassword='';
-    $('editToggle').textContent='更改價格'; return;
+    $('editToggle').textContent='更改品項／價格'; return;
   }
   const {data:isSet} = await sb.rpc('quote_password_is_set',{p_type:type});
   if(!isSet){ alert('改價密碼尚未設定，請先按「設定改價密碼」設定一組。'); openPwSetting(); return; }
@@ -231,6 +232,14 @@ async function saveItem(){
   else r = await sb.rpc('quote_add_item', base);
   if(r.error){ $('itemMsg').textContent='儲存失敗：'+r.error.message; return; }
   closeModal('itemModal'); await load();
+}
+async function deleteItem(id){
+  const x = items.find(i=>i.id===id);
+  if(!confirm(`確定刪除「${x?x.product:''}」這個品項？`)) return;
+  const {error} = await sb.rpc('quote_delete_item',
+    {p_type:type,p_password:editPassword,p_id:id});
+  if(error){ alert('刪除失敗：'+error.message); return; }
+  await load();
 }
 let pwIsSet = false;
 async function openPwSetting(){
