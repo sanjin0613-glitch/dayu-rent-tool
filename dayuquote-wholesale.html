@@ -50,15 +50,11 @@
   </div>
 </header>
 <main>
-  <div class="cust">
-    <input id="customer" placeholder="客戶名稱（選填）">
-    <input id="validUntil" type="date" title="報價有效日期">
-  </div>
+  <div class="note" id="validText"></div>
   <div class="bar">
     <input type="search" id="search" placeholder="搜尋產品、規格…" oninput="render()">
     <button class="warn" id="editToggle" onclick="toggleEdit()">更改價格</button>
     <button class="editbtn primary" onclick="openItem(null)">＋新增產品</button>
-    <button onclick="copyQuote()">複製報價文字</button>
     <button onclick="downloadExcel()">轉成 Excel</button>
     <button onclick="downloadPdf()">轉成 PDF</button>
     <button onclick="openPwSetting()">設定改價密碼</button>
@@ -72,7 +68,6 @@
     </tr></thead>
     <tbody id="tbody"></tbody>
   </table></div>
-  <div class="total">總計：NT$ <span id="total">0</span></div>
   <div class="note">※ 價格不含發票、不含運費。宅配費採用物流公司「到付宅急便」服務，運費請客戶於貨到付款。<br>
   ※ 標示「請詢價」之產品，報價前請先詢價。</div>
 </main>
@@ -145,89 +140,47 @@ async function load(){
   if(error){ $('status').textContent = '載入失敗：' + error.message; return; }
   items = data || [];
   const valid = items.map(x=>x.valid_until).filter(Boolean).sort().pop();
-  if(valid && !$('validUntil').value) $('validUntil').value = valid;
-  $('status').textContent = (type==='wholesale'?'批發':'員工') + '共 ' + items.length + ' 筆，輸入數量自動計算。';
+  window._validUntil = valid || '';
+  $('validText').textContent = valid ? '報價有效日期：' + valid : '';
+  $('status').textContent = (type==='wholesale'?'批發':'員工') + '價目表共 ' + items.length + ' 筆。數量與小計留空白，列印後手寫填單。';
   render();
 }
 function render(){
   const q = $('search').value.trim().toLowerCase();
-  let total = 0, html = '';
+  let html = '';
   for(const x of items){
-    const sub = x.price == null ? 0 : Number(x.price) * Number(qty[x.id] || 0);
-    total += sub;
     if(q && !(x.product+' '+x.spec+' '+x.package).toLowerCase().includes(q)) continue;
     html += `<tr><td>${esc(x.item_no)}</td><td>${esc(x.product)}</td><td>${esc(x.spec)}</td>
       <td>${esc(x.package)}</td><td class="num">${x.price==null?'請詢價':money(x.price)}</td>
-      <td>${esc(x.unit)}</td>
-      <td class="qty"><input type="number" min="0" step="any" value="${qty[x.id]||''}"
-        oninput="qty['${x.id}']=this.value;renderTotal()"></td>
-      <td class="num" id="sub-${x.id}">${sub?money(sub):''}</td><td>${esc(x.remark)}</td>
+      <td>${esc(x.unit)}</td><td></td><td></td><td>${esc(x.remark)}</td>
       <td class="editbtn"><button onclick="openItem('${x.id}')">編輯</button></td></tr>`;
   }
   $('tbody').innerHTML = html || '<tr><td colspan="10">沒有符合的產品</td></tr>';
-  $('total').textContent = money(total);
-}
-function renderTotal(){
-  let total = 0;
-  for(const x of items){
-    const sub = x.price == null ? 0 : Number(x.price) * Number(qty[x.id] || 0);
-    total += sub;
-    const el = $('sub-'+x.id); if(el) el.textContent = sub ? money(sub) : '';
-  }
-  $('total').textContent = money(total);
-}
-function selected(){
-  return items.filter(x => Number(qty[x.id]||0) > 0).map(x => ({
-    ...x, q:Number(qty[x.id]), sub:x.price==null?0:Number(x.price)*Number(qty[x.id])}));
-}
-function quoteText(){
-  const rows = selected();
-  const total = rows.reduce((s,x)=>s+x.sub,0);
-  let t = `大漁水產${type==='wholesale'?'批發':'員工'}報價單\n`;
-  if($('customer').value) t += `客戶：${$('customer').value}\n`;
-  if($('validUntil').value) t += `報價有效：${$('validUntil').value}\n`;
-  for(const x of rows)
-    t += `${x.product} ${x.spec} ${x.package}｜${x.price==null?'請詢價':money(x.price)+'/'+x.unit} × ${x.q} = ${x.price==null?'請詢價':money(x.sub)}\n`;
-  t += `總計：NT$ ${money(total)}\n※價格不含發票、不含運費，宅配到付。`;
-  return t;
-}
-async function copyQuote(){
-  if(!selected().length){ alert('請先輸入數量'); return; }
-  await navigator.clipboard.writeText(quoteText());
-  alert('報價文字已複製');
 }
 function downloadExcel(){
-  const rows = selected();
-  if(!rows.length){ alert('請先輸入數量，再轉成 Excel'); return; }
-  const title = `大漁水產${type==='wholesale'?'批發':'員工'}報價單`;
+  const title = `大漁水產${type==='wholesale'?'批發':'員工'}價目表`;
   const aoa = [[title]];
-  if($('customer').value) aoa.push(['客戶', $('customer').value]);
-  if($('validUntil').value) aoa.push(['報價有效', $('validUntil').value]);
+  if(window._validUntil) aoa.push(['報價有效', window._validUntil]);
   aoa.push(['項次','產品','規格','包裝','廠邊交售價','單位','數量','小計','備註']);
-  for(const x of rows)
-    aoa.push([x.item_no,x.product,x.spec,x.package,x.price??'請詢價',x.unit,x.q,x.price==null?'請詢價':x.sub,x.remark]);
-  aoa.push(['','','','','','','','總計',rows.reduce((s,x)=>s+x.sub,0),'']);
-  aoa.push(['※價格不含發票、不含運費，宅配到付。']);
+  for(const x of items)
+    aoa.push([x.item_no,x.product,x.spec,x.package,x.price??'請詢價',x.unit,'','',x.remark]);
+  aoa.push(['※價格不含發票、不含運費，宅配到付。數量與小計請列印後手寫填寫。']);
   const ws = XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols'] = [8,34,18,16,14,10,10,14,24].map(w=>({wch:w}));
+  ws['!cols'] = [8,34,18,16,14,10,12,14,24].map(w=>({wch:w}));
   ws['!merges'] = [{s:{r:0,c:0},e:{r:0,c:8}}];
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, '報價單');
+  XLSX.utils.book_append_sheet(wb, ws, '價目表');
   const d = new Date().toISOString().slice(0,10).replace(/-/g,'');
-  XLSX.writeFile(wb, `大漁${type==='wholesale'?'批發':'員工'}報價單-${d}.xlsx`);
+  XLSX.writeFile(wb, `大漁${type==='wholesale'?'批發':'員工'}價目表-${d}.xlsx`);
 }
 function downloadPdf(){
-  const rows = selected();
-  if(!rows.length){ alert('請先輸入數量，再轉成 PDF'); return; }
-  const total = rows.reduce((s,x)=>s+x.sub,0);
-  let h = `<h1>大漁水產${type==='wholesale'?'批發':'員工'}報價單</h1>`;
-  if($('customer').value) h += `<p>客戶：${esc($('customer').value)}</p>`;
-  if($('validUntil').value) h += `<p>報價有效：${esc($('validUntil').value)}</p>`;
+  let h = `<h1>大漁水產${type==='wholesale'?'批發':'員工'}價目表</h1>`;
+  if(window._validUntil) h += `<p>報價有效日期：${esc(window._validUntil)}</p>`;
   h += '<table><thead><tr><th>項次</th><th>產品</th><th>規格</th><th>包裝</th><th>廠邊交售價</th><th>單位</th><th>數量</th><th>小計</th><th>備註</th></tr></thead><tbody>';
-  for(const x of rows)
-    h += `<tr><td>${esc(x.item_no)}</td><td>${esc(x.product)}</td><td>${esc(x.spec)}</td><td>${esc(x.package)}</td><td>${x.price==null?'請詢價':money(x.price)}</td><td>${esc(x.unit)}</td><td>${x.q}</td><td>${x.price==null?'請詢價':money(x.sub)}</td><td>${esc(x.remark)}</td></tr>`;
-  h += `</tbody></table><div class="ptotal">總計：NT$ ${money(total)}</div>
-    <p>※價格不含發票、不含運費。宅配費採用物流公司「到付宅急便」服務，運費請客戶於貨到付款。</p>`;
+  for(const x of items)
+    h += `<tr><td>${esc(x.item_no)}</td><td>${esc(x.product)}</td><td>${esc(x.spec)}</td><td>${esc(x.package)}</td><td>${x.price==null?'請詢價':money(x.price)}</td><td>${esc(x.unit)}</td><td></td><td></td><td>${esc(x.remark)}</td></tr>`;
+  h += `</tbody></table>
+    <p>※價格不含發票、不含運費。宅配費採用物流公司「到付宅急便」服務，運費請客戶於貨到付款。數量與小計請列印後手寫填寫。</p>`;
   $('printArea').innerHTML = h;
   window.print();
 }
@@ -260,7 +213,7 @@ function openItem(id){
   $('f_price').value=x.price??''; $('f_unit').value=x.unit||'';
   $('f_remark').value=x.remark||''; $('f_status').value=x.status||'active';
   $('f_sort').value=x.sort_order??(items.length+1);
-  $('f_valid').value=x.valid_until||$('validUntil').value||'';
+  $('f_valid').value=x.valid_until||window._validUntil||'';
   $('itemMsg').textContent='';
   $('itemModal').classList.add('open');
 }
