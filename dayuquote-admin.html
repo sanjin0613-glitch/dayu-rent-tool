@@ -122,8 +122,8 @@ function buildRows(ws, es){
   const both = rows.filter(r=>r.w&&r.e).length;
   $('status').textContent = `共 ${rows.length} 列（批發 ${ws.length} 筆、員工 ${es.length} 筆，兩邊同品 ${both} 列）。`;
 }
-function priceCell(x, side){
-  if(!x) return '<td class="none" data-label="'+(side==='w'?'批發價':'員工價')+'">—</td>';
+function priceCell(x, side, other){
+  if(!x) return `<td data-label="${side==='w'?'批發價':'員工價'}"><button style="width:100%;padding:12px" onclick="addSide('${side}','${other.id}')">＋新增${side==='w'?'批發':'員工'}價</button></td>`;
   return `<td data-label="${side==='w'?'批發價':'員工價'}"><input class="price" data-side="${side}" data-id="${x.id}" type="number" step="any" min="0" value="${x.price??''}" placeholder="請詢價"><button style="margin-top:6px;padding:7px 14px;font-size:13px" onclick="delItem('${side}','${x.id}')">刪除${side==='w'?'批發':'員工'}此品</button></td>`;
 }
 function render(){
@@ -133,7 +133,7 @@ function render(){
     const base = r.w || r.e;
     if(q && !(base.product+' '+base.spec+' '+base.package).toLowerCase().includes(q)) continue;
     html += `<tr><td class="prod">${esc(base.product)}${base.spec?` <span class="spec">${esc(base.spec)}</span>`:''}<div class="pkg">${esc(base.package)}${base.unit?'／'+esc(base.unit):''}</div></td>`
-      + priceCell(r.w,'w') + priceCell(r.e,'e') + '</tr>';
+      + priceCell(r.w,'w',r.e) + priceCell(r.e,'e',r.w) + '</tr>';
   }
   $('tbody').innerHTML = html || '<tr><td colspan="3">沒有符合的產品</td></tr>';
 }
@@ -206,6 +206,22 @@ async function changePw(){
   const {error}=await sb.rpc('quote_change_edit_password',{p_current:pw,p_new:np});
   if(error){ alert('更改失敗：'+error.message); return; }
   pw=np; alert('管理密碼已更改');
+}
+async function addSide(side, otherId){
+  const r=rows.find(x=>(side==='w'?x.e:x.w)?.id===otherId);
+  const src=side==='w'?r.e:r.w;
+  const label=side==='w'?'批發':'員工';
+  const v=prompt('「'+src.product+'」新增'+label+'價，輸入價格（空白＝請詢價）');
+  if(v===null) return;
+  const price=v.trim()===''?null:Number(v);
+  if(price!==null && isNaN(price)){ alert('價格請輸入數字'); return; }
+  const {error}=await sb.rpc('quote_add_item',{p_type:side==='w'?'wholesale':'employee',p_password:pw,
+    p_item_no:src.item_no||'',p_product:src.product,p_spec:src.spec||'',p_package:src.package||'',
+    p_price:price,p_unit:src.unit||'',p_remark:src.remark||'',
+    p_status:price==null?'inquiry':'active',p_sort_order:src.sort_order||999,
+    p_valid_until:src.valid_until||$('validDate').value||null});
+  if(error){ alert('新增失敗：'+error.message); return; }
+  await reload(); alert(label+'價已新增');
 }
 $('pwInput').addEventListener('keydown', e=>{ if(e.key==='Enter') unlock(); });
 </script>
