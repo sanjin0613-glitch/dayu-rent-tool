@@ -35,10 +35,16 @@
   .cust{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
   .cust input{flex:1;min-width:160px;padding:12px;border:1px solid #cfd6e2;border-radius:10px;font-size:16px}
   #printArea{display:none}
+  @page{size:A4 landscape;margin:10mm}
   @media print{header,main,.modal{display:none!important} body{background:#fff}
-    #printArea{display:block;padding:24px} #printArea h1{font-size:24px;text-align:center}
-    #printArea table{min-width:0;width:100%} #printArea th,#printArea td{border:1px solid #333;padding:8px}
-    #printArea .ptotal{text-align:right;font-size:18px;font-weight:800;padding:12px 0}}
+    #printArea{display:block;padding:0;font-size:12px}
+    #printArea h1{font-size:20px;text-align:center;margin:0 0 4px}
+    #printArea p{margin:2px 0 8px}
+    #printArea table{min-width:0;width:100%;table-layout:fixed;border-collapse:collapse}
+    #printArea thead{display:table-header-group}
+    #printArea tr{break-inside:avoid}
+    #printArea th,#printArea td{border:1px solid #333;padding:4px 6px;font-size:12px;line-height:1.35;word-break:break-word}
+    #printArea th{background:#eee}}
 </style>
 </head>
 <body>
@@ -177,7 +183,7 @@ function downloadExcel(){
 function downloadPdf(){
   let h = `<h1>大漁水產${type==='wholesale'?'批發':'員工'}價目表</h1>`;
   if(window._validUntil) h += `<p>報價有效日期：${esc(window._validUntil)}</p>`;
-  h += '<table><thead><tr><th>項次</th><th>產品</th><th>規格</th><th>包裝</th><th>廠邊交售價</th><th>單位</th><th>數量</th><th>小計</th><th>備註</th></tr></thead><tbody>';
+  h += '<table><colgroup><col style="width:5%"><col style="width:20%"><col style="width:11%"><col style="width:16%"><col style="width:10%"><col style="width:8%"><col style="width:8%"><col style="width:10%"><col style="width:12%"></colgroup><thead><tr><th>項次</th><th>產品</th><th>規格</th><th>包裝</th><th>廠邊交售價</th><th>單位</th><th>數量</th><th>小計</th><th>備註</th></tr></thead><tbody>';
   for(const x of items)
     h += `<tr><td>${esc(x.item_no)}</td><td>${esc(x.product)}</td><td>${esc(x.spec)}</td><td>${esc(x.package)}</td><td>${x.price==null?'請詢價':money(x.price)}</td><td>${esc(x.unit)}</td><td></td><td></td><td>${esc(x.remark)}</td></tr>`;
   h += `</tbody></table>
