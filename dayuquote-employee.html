@@ -34,6 +34,30 @@
   .msg{min-height:22px;color:#b42318;font-size:14px;margin-top:10px}
   .cust{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
   .cust input{flex:1;min-width:160px;padding:12px;border:1px solid #cfd6e2;border-radius:10px;font-size:16px}
+
+  @media (max-width:720px){
+    header{padding:12px} h1{font-size:19px;margin:0}
+    main{padding:10px}
+    .bar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .bar input[type=search]{grid-column:1/-1;padding:14px;font-size:16px}
+    .bar button{padding:14px 8px;font-size:16px;min-height:52px}
+    .wrap{overflow:visible;border:none;background:transparent}
+    table{min-width:0} thead{display:none}
+    tbody tr{display:block;background:#fff;border:1px solid #e3e7ee;border-radius:14px;
+      padding:12px 14px;margin-bottom:10px}
+    tbody td{display:flex;justify-content:space-between;gap:16px;border:none;
+      border-bottom:1px solid #eef1f5;padding:7px 0;font-size:16px;text-align:right}
+    tbody td:last-child{border-bottom:none}
+    tbody td::before{content:attr(data-label);color:#5a6575;font-size:14px;text-align:left;flex:none}
+    tbody td.prod{font-size:18px;font-weight:700}
+    tbody td.price{font-size:18px;font-weight:800;color:#14532d}
+    tbody td.editbtn{gap:8px} tbody td.editbtn::before{content:''}
+    tbody td.editbtn button{flex:1;padding:13px;font-size:16px;min-height:50px}
+    .modal{padding:10px;align-items:flex-end}
+    .card{max-width:none;border-radius:16px 16px 0 0;padding:18px 16px 24px}
+    .card input,.card select,.card textarea{padding:14px;font-size:16px}
+    .row button{padding:15px;font-size:16px;min-height:54px}
+  }
   #printArea{display:none}
   @page{size:A4 landscape;margin:10mm}
   @media print{header,main,.modal{display:none!important} body{background:#fff}
@@ -156,9 +180,9 @@ function render(){
   let html = '';
   for(const x of items){
     if(q && !(x.product+' '+x.spec+' '+x.package).toLowerCase().includes(q)) continue;
-    html += `<tr><td>${esc(x.item_no)}</td><td>${esc(x.product)}</td><td>${esc(x.spec)}</td>
-      <td>${esc(x.package)}</td><td class="num">${x.price==null?'請詢價':money(x.price)}</td>
-      <td>${esc(x.unit)}</td><td></td><td></td><td>${esc(x.remark)}</td>
+    html += `<tr><td data-label="項次">${esc(x.item_no)}</td><td data-label="產品" class="prod">${esc(x.product)}</td><td data-label="規格">${esc(x.spec)}</td>
+      <td data-label="包裝">${esc(x.package)}</td><td data-label="售價" class="num price">${x.price==null?'請詢價':money(x.price)}</td>
+      <td data-label="單位">${esc(x.unit)}</td><td data-label="數量"></td><td data-label="小計"></td><td data-label="備註">${esc(x.remark)}</td>
       <td class="editbtn"><button onclick="openItem('${x.id}')">編輯</button>
       <button onclick="deleteItem('${x.id}')">刪除</button></td></tr>`;
   }
