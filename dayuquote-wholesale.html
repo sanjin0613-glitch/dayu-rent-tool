@@ -66,7 +66,7 @@
     .bar button{padding:14px 8px;font-size:16px;min-height:54px;border-radius:16px}
     .wrap{overflow:visible;border:none;background:transparent;box-shadow:none}
     table{min-width:0} thead{display:none}
-    tbody tr{display:grid;grid-template-columns:auto 1fr auto;column-gap:10px;
+    tbody tr{display:grid;grid-template-columns:auto auto 1fr auto;column-gap:10px;
       align-items:center;background:#dcecf9;border:none;border-radius:14px;
       padding:10px 14px;margin-bottom:9px;color:#173a5e;
       box-shadow:0 3px 10px rgba(22,50,58,.08)}
@@ -74,8 +74,9 @@
     tbody td::before{content:none}
     tbody td:nth-child(1){color:#6b87a3;font-size:13px}
     tbody td.prod{font-size:17px;font-weight:800}
-    tbody td.spec{grid-column:1/3;font-size:16px}
-    tbody td.price{grid-row:1/3;grid-column:3;font-size:19px;font-weight:800;
+    tbody td.spec{grid-column:3;grid-row:1;font-size:16px}
+    tbody td.spec::before{content:'- '}
+    tbody td.price{grid-row:1;grid-column:4;font-size:19px;font-weight:800;
       color:#0a7a72;text-align:right;white-space:nowrap}
     tbody td:nth-child(6){display:none}
     .unit-inline{display:inline-block;width:3.2em;text-align:left;font-size:14px;font-weight:600;color:#46617f}
