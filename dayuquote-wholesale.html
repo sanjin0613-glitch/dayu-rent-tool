@@ -250,7 +250,7 @@ async function load(){
   if(error){ $('status').textContent = '載入失敗：' + error.message; return; }
   items = data || [];
   const valid = items.map(x=>x.valid_until).filter(Boolean).sort().pop();
-  window._validUntil = valid || ''; $('validDateInput').value = valid || '';
+  window._validUntil = valid || '';
   $('validText').textContent = valid ? '報價有效日期：' + valid : '';
   $('status').textContent = (type==='wholesale'?'批發':'員工') + '價目表共 ' + items.length + ' 筆。';
   render();
@@ -277,7 +277,7 @@ async function submitGate(){
   $('gateModal').classList.remove('open');
   items = data || [];
   const valid = items.map(x=>x.valid_until).filter(Boolean).sort().pop();
-  window._validUntil = valid || ''; $('validDateInput').value = valid || '';
+  window._validUntil = valid || '';
   $('validText').textContent = valid ? '報價有效日期：' + valid : '';
   $('status').textContent = '員工價目表共 ' + items.length + ' 筆。';
   render();
