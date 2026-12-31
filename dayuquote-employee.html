@@ -38,6 +38,7 @@
   td.num,th.num{text-align:right;white-space:nowrap}
   td.price{font-weight:800;color:var(--teal2)}
   td.prod{font-weight:700}
+  td.spec{font-weight:800;color:#000}
   .note{color:var(--muted);font-size:14px;line-height:1.7;padding:8px 4px}
   .editbtn{display:none} body.editing .editbtn{display:inline-block}
   td.editbtn button{padding:8px 14px;margin:2px}
@@ -70,6 +71,7 @@
     tbody td:last-child{border-bottom:none}
     tbody td::before{content:attr(data-label);color:var(--muted);font-size:14px;
       text-align:left;flex:none;padding-top:2px}
+    tbody td.qtycell{display:none}
     tbody td.prod{font-size:19px}
     tbody td.price{font-size:20px}
     tbody td.editbtn{gap:9px} tbody td.editbtn::before{content:''}
@@ -90,7 +92,8 @@
     #printArea tr{break-inside:avoid}
     #printArea th,#printArea td{border:1px solid #333;padding:4px 6px;font-size:12px;
       line-height:1.35;word-break:break-word;background:#fff}
-    #printArea th{background:#eee}}
+    #printArea th{background:#eee}
+    #printArea td.spec{font-weight:800;color:#000}}
 </style>
 </head>
 <body>
@@ -202,9 +205,9 @@ function render(){
   let html = '';
   for(const x of items){
     if(q && !(x.product+' '+x.spec+' '+x.package).toLowerCase().includes(q)) continue;
-    html += `<tr><td data-label="項次">${esc(x.item_no)}</td><td data-label="產品" class="prod">${esc(x.product)}</td><td data-label="規格">${esc(x.spec)}</td>
+    html += `<tr><td data-label="項次">${esc(x.item_no)}</td><td data-label="產品" class="prod">${esc(x.product)}</td><td data-label="規格" class="spec">${esc(x.spec)}</td>
       <td data-label="包裝">${esc(x.package)}</td><td data-label="售價" class="num price">${x.price==null?'請詢價':money(x.price)}</td>
-      <td data-label="單位">${esc(x.unit)}</td><td data-label="數量"></td><td data-label="小計"></td><td data-label="備註">${esc(x.remark)}</td>
+      <td data-label="單位">${esc(x.unit)}</td><td data-label="數量" class="qtycell"></td><td data-label="小計" class="qtycell"></td><td data-label="備註">${esc(x.remark)}</td>
       <td class="editbtn"><button onclick="openItem('${x.id}')">編輯</button>
       <button onclick="deleteItem('${x.id}')">刪除</button></td></tr>`;
   }
@@ -231,7 +234,7 @@ function downloadPdf(){
   if(window._validUntil) h += `<p>報價有效日期：${esc(window._validUntil)}</p>`;
   h += '<table><colgroup><col style="width:5%"><col style="width:20%"><col style="width:11%"><col style="width:16%"><col style="width:10%"><col style="width:8%"><col style="width:8%"><col style="width:10%"><col style="width:12%"></colgroup><thead><tr><th>項次</th><th>產品</th><th>規格</th><th>包裝</th><th>廠邊交售價</th><th>單位</th><th>數量</th><th>小計</th><th>備註</th></tr></thead><tbody>';
   for(const x of items)
-    h += `<tr><td>${esc(x.item_no)}</td><td>${esc(x.product)}</td><td>${esc(x.spec)}</td><td>${esc(x.package)}</td><td>${x.price==null?'請詢價':money(x.price)}</td><td>${esc(x.unit)}</td><td></td><td></td><td>${esc(x.remark)}</td></tr>`;
+    h += `<tr><td>${esc(x.item_no)}</td><td>${esc(x.product)}</td><td class="spec">${esc(x.spec)}</td><td>${esc(x.package)}</td><td>${x.price==null?'請詢價':money(x.price)}</td><td>${esc(x.unit)}</td><td></td><td></td><td>${esc(x.remark)}</td></tr>`;
   h += `</tbody></table>
     <p>※價格不含發票、不含運費。宅配費採用物流公司「到付宅急便」服務，運費請客戶於貨到付款。數量與小計請列印後手寫填寫。</p>`;
   $('printArea').innerHTML = h;
